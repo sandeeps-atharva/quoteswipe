@@ -112,6 +112,7 @@ interface PreviewCardProps {
   isItalic?: boolean; // Italic text
   isUnderline?: boolean; // Underline text
   containerWidth?: number; // Container width percentage (50-100)
+  showLogo?: boolean; // Show QuoteSwipe logo on the saved image
 }
 
 interface ShareButtonProps {
@@ -315,6 +316,7 @@ function PreviewCard({
   isItalic = false,
   isUnderline = false,
   containerWidth = 100,
+  showLogo = true,
 }: PreviewCardProps) {
   const textLength = quote.text.length;
   const hasBackgroundImage = !!(backgroundImage?.url || customBackground);
@@ -476,6 +478,7 @@ function PreviewCard({
             author={quote.author}
             colors={colors}
             hasBackgroundImage={hasBackgroundImage}
+            showLogo={showLogo}
           />
         </div>
       </div>
@@ -510,9 +513,10 @@ interface AuthorSectionProps {
   author: string;
   colors: { isDark: boolean; author: string; divider: string };
   hasBackgroundImage: boolean;
+  showLogo?: boolean;
 }
 
-function AuthorSection({ author, colors, hasBackgroundImage }: AuthorSectionProps) {
+function AuthorSection({ author, colors, hasBackgroundImage, showLogo = true }: AuthorSectionProps) {
   const textStyle = {
     color: colors.author,
     fontFamily: 'system-ui, -apple-system, sans-serif',
@@ -534,6 +538,7 @@ function AuthorSection({ author, colors, hasBackgroundImage }: AuthorSectionProp
           </p>
         )}
 
+        {showLogo && (
         <div className="flex items-center gap-1.5" style={{ opacity: colors.isDark ? 0.7 : 0.6 }}>
           {/* Inline SVG Logo - Blue/Purple/Pink Theme for downloads */}
           <svg
@@ -609,6 +614,7 @@ function AuthorSection({ author, colors, hasBackgroundImage }: AuthorSectionProp
             QuoteSwipe
           </span>
         </div>
+        )}
       </div>
     </div>
   );
@@ -2175,6 +2181,9 @@ export default function ShareModal({
   const [editedQuoteText, setEditedQuoteText] = useState(quote.text);
   const [isTextEdited, setIsTextEdited] = useState(false);
 
+  // Show QuoteSwipe logo on the saved/shared image
+  const [showLogo, setShowLogo] = useState(true);
+
   const previewRef = useRef<HTMLDivElement>(null);
 
   // Check if background image exists
@@ -2189,6 +2198,7 @@ export default function ShareModal({
       // Reset to original quote text when modal opens
       setEditedQuoteText(quote.text);
       setIsTextEdited(false);
+      setShowLogo(true);
     } else {
       setBgZoom(1);
       setBgPanX(0);
@@ -2583,6 +2593,7 @@ export default function ShareModal({
                     isItalic={isItalic}
                     isUnderline={isUnderline}
                     containerWidth={containerWidth}
+                    showLogo={showLogo}
                   />
                 </div>
               </div>
@@ -2993,6 +3004,33 @@ export default function ShareModal({
 
           {/* Copy Link */}
           <CopyLinkSection url={getQuoteUrl()} copied={linkCopied} onCopy={handleCopyLink} />
+
+          {/* Logo option for saved/shared image */}
+          <button
+            type="button"
+            onClick={() => setShowLogo((prev) => !prev)}
+            className="w-full mb-3 sm:mb-4 flex items-center justify-between gap-3 px-3 sm:px-4 py-2.5 sm:py-3 bg-stone-50 dark:bg-stone-800/70 rounded-xl sm:rounded-2xl border border-stone-200 dark:border-stone-700 hover:bg-stone-100 dark:hover:bg-stone-800 transition-colors"
+          >
+            <div className="text-left">
+              <p className="text-xs sm:text-sm font-semibold text-stone-800 dark:text-stone-100">
+                QuoteSwipe logo on image
+              </p>
+              <p className="text-[10px] sm:text-xs text-stone-500 dark:text-stone-400">
+                {showLogo ? 'Logo will appear on the saved image' : 'Saved image will not include the logo'}
+              </p>
+            </div>
+            <span
+              className={`relative inline-flex h-6 w-11 shrink-0 items-center rounded-full transition-colors ${
+                showLogo ? 'bg-amber-500' : 'bg-stone-300 dark:bg-stone-600'
+              }`}
+            >
+              <span
+                className={`inline-block h-5 w-5 transform rounded-full bg-white shadow transition-transform ${
+                  showLogo ? 'translate-x-5' : 'translate-x-0.5'
+                }`}
+              />
+            </span>
+          </button>
 
           {/* Share Options Grid */}
           <ShareOptionsGrid
