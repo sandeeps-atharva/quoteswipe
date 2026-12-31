@@ -8,7 +8,6 @@ import {
   FolderOpen,
   X,
   LogOut,
-  Shield,
   LogIn,
 } from 'lucide-react';
 import { memo } from 'react';
@@ -20,7 +19,6 @@ interface OptionsMenuProps {
   userName?: string;
   likedCount: number;
   skippedCount: number;
-  isAdmin?: boolean;
   onProfileClick: () => void;
   onLikedClick: () => void;
   onSkippedClick: () => void;
@@ -37,7 +35,6 @@ function OptionsMenu({
   userName,
   likedCount,
   skippedCount,
-  isAdmin,
   onProfileClick,
   onLikedClick,
   onSkippedClick,
@@ -221,18 +218,6 @@ function OptionsMenu({
                     title="Categories"
                     subtitle="Browse quote categories"
                   />
-
-                  {/* Admin Panel - Only for admins */}
-                  {isAdmin && (
-                    <MenuItem
-                      isLink
-                      href="/admin"
-                      icon={Shield}
-                      gradient="bg-gradient-to-br from-rose-500 to-rose-600"
-                      title="Admin Panel"
-                      subtitle="Manage quotes & users"
-                    />
-                  )}
 
                   {/* Divider */}
                   <div className="border-t border-stone-100 dark:border-stone-800 my-1.5 sm:my-2" />

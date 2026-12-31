@@ -2,7 +2,7 @@
 
 > **Discover inspiration, one swipe at a time.**
 
-A modern, Tinder-style quote discovery app built with Next.js 16, React 19, MongoDB, and TypeScript. Features swipe gestures, quote creation, card customization, 2K quality downloads, multi-language support, and Google authentication.
+A modern, Tinder-style quote discovery app built with Next.js 16, React 19, MongoDB, and TypeScript. Features swipe gestures, quote creation, card customization, 2K quality downloads, and Google authentication.
 
 ![QuoteSwipe](public/logo.svg)
 
@@ -15,7 +15,6 @@ A modern, Tinder-style quote discovery app built with Next.js 16, React 19, Mong
 | Feature                   | Description                                          |
 | ------------------------- | ---------------------------------------------------- |
 | 🎴 **Swipe Interface**    | Tinder-style card swiping with smooth animations     |
-| ✍️ **Create Quotes**      | Create your own quotes (public or private)           |
 | 🎨 **Card Customization** | Themes, fonts, backgrounds, and custom image uploads |
 | 📥 **2K Downloads**       | High-quality 1920×2400 pixel image exports           |
 | 🔍 **Search Collections** | Search through liked, saved, and skipped quotes      |
@@ -28,16 +27,14 @@ A modern, Tinder-style quote discovery app built with Next.js 16, React 19, Mong
 | 🔐 **Authentication** | Email/Password + Google OAuth               |
 | 💾 **Save Favorites** | Build your personal quote collection        |
 | 👍 **Like/Dislike**   | Express your preferences with optimistic UI |
-| 🌍 **Multi-Language** | Translate quotes to 100+ languages          |
 | 📱 **Responsive**     | Works perfectly on all devices              |
 | 🌙 **Dark Mode**      | Beautiful dark theme support                |
 
-### Admin & System
+### System
 
 | Feature                 | Description                               |
 | ----------------------- | ----------------------------------------- |
-| 📊 **Admin Panel**      | Manage users, quotes, and emails          |
-| 📧 **Email System**     | Welcome emails, password reset, festivals |
+| 📧 **Email System**     | Welcome emails and password reset         |
 | 🎯 **130+ Categories**  | Find quotes that resonate with you        |
 | 📈 **Visitor Tracking** | Analytics for visitor insights            |
 | 🔗 **Share Quotes**     | Share on social media platforms           |
@@ -60,7 +57,6 @@ A modern, Tinder-style quote discovery app built with Next.js 16, React 19, Mong
 | **html-to-image**        | 2K quality image generation           |
 | **react-swipeable**      | Touch gesture support                 |
 | **Nodemailer**           | Email service                         |
-| **Google Translate API** | Multi-language support                |
 
 ---
 
@@ -113,11 +109,6 @@ JWT_SECRET=your-super-secret-jwt-key-min-32-characters
 NEXT_PUBLIC_GOOGLE_CLIENT_ID=your-google-client-id.apps.googleusercontent.com
 
 # ================================
-# GOOGLE TRANSLATE API (Optional)
-# ================================
-GOOGLE_TRANSLATE_API_KEY=your-google-translate-api-key
-
-# ================================
 # EMAIL CONFIGURATION (Optional)
 # ================================
 EMAIL_HOST=smtp.gmail.com
@@ -165,20 +156,15 @@ quote-swipe/
 │   │   │   ├── likes/            # Like quotes
 │   │   │   ├── dislikes/         # Dislike quotes
 │   │   │   ├── saved/            # Save quotes
-│   │   │   ├── quotes/           # User-created quotes (CRUD)
 │   │   │   ├── all-preferences/  # Combined preferences API
 │   │   │   ├── upload-background/# Custom background uploads
 │   │   │   ├── profile/          # User profile
 │   │   │   └── theme/            # Theme preferences
-│   │   ├── admin/                # Admin endpoints
 │   │   ├── feedback/             # User feedback
 │   │   ├── reviews/              # Testimonials
 │   │   ├── stats/                # Statistics
-│   │   ├── track/                # Visitor tracking
-│   │   └── translate/            # Translation API
+│   │   └── track/                # Visitor tracking
 │   ├── quote/[id]/               # Single quote page (SEO)
-│   ├── user-quote/[id]/          # User quote page (SEO)
-│   ├── admin/                    # Admin dashboard
 │   ├── about/                    # About page
 │   ├── contact/                  # Contact page
 │   ├── feedback/                 # Feedback page
@@ -200,10 +186,8 @@ quote-swipe/
 │   ├── Sidebar.tsx               # Navigation sidebar with search
 │   ├── AuthModal.tsx             # Login/Register modal
 │   ├── ShareModal.tsx            # Share & download modal (2K)
-│   ├── CreateQuoteModal.tsx      # Quote creation/editing
 │   ├── CardCustomization.tsx     # Theme, font, background picker
 │   ├── ControlButtons.tsx        # Swipe control buttons
-│   ├── LanguageSelector.tsx      # Language dropdown
 │   ├── GoogleSignInButton.tsx    # Google sign-in
 │   ├── SearchModal.tsx           # Search modal
 │   ├── CookieConsent.tsx         # Cookie consent banner
@@ -211,23 +195,19 @@ quote-swipe/
 │   ├── CustomToaster.tsx         # Toast notifications
 │   ├── UpdatePasswordModal.tsx   # Password update
 │   ├── InstagramFollowModal.tsx  # Instagram follow prompt
-│   ├── FestivalCalendar.tsx      # Admin festival calendar
 │   ├── LegalPageLayout.tsx       # Legal pages layout
 │   ├── Modal.tsx                 # Base modal component
 │   └── Footer.tsx                # Footer component
 │
 ├── contexts/                     # React Contexts
-│   ├── ThemeContext.tsx          # Dark/Light mode
-│   └── LanguageContext.tsx       # Translation context
+│   └── ThemeContext.tsx          # Dark/Light mode
 │
 ├── hooks/                        # Custom Hooks
-│   ├── useTranslation.ts         # Translation hook
 │   └── useVisitorTracking.ts     # Visitor tracking hook
 │
 ├── lib/                          # Utilities
 │   ├── db.ts                     # MongoDB connection (singleton)
 │   ├── auth.ts                   # JWT authentication
-│   ├── helpers.ts                # Helper functions
 │   ├── constants.ts              # App constants
 │   ├── email.ts                  # Email service
 │   └── email-templates.ts        # Email HTML templates
@@ -259,7 +239,6 @@ quote-swipe/
 | `users`            | User accounts (email, Google OAuth, preferences) |
 | `categories`       | Quote categories (130+)                          |
 | `quotes`           | Curated quotes with authors                      |
-| `user_quotes`      | User-created quotes (public/private)             |
 | `user_likes`       | User like history                                |
 | `user_dislikes`    | User dislike history                             |
 | `user_saved`       | Saved/bookmarked quotes                          |
@@ -277,8 +256,6 @@ quote-swipe/
 ```javascript
 // Run in MongoDB shell for optimal performance
 db.quotes.createIndex({ category_id: 1 });
-db.user_quotes.createIndex({ is_public: 1, category_id: 1 });
-db.user_quotes.createIndex({ user_id: 1 });
 db.user_likes.createIndex({ user_id: 1, quote_id: 1 });
 db.user_likes.createIndex({ quote_id: 1 });
 db.user_saved.createIndex({ user_id: 1, quote_id: 1 });
@@ -325,15 +302,6 @@ GET  /api/user/saved           - Get saved quotes
 DELETE /api/user/saved         - Unsave a quote
 ```
 
-### User Quotes
-
-```
-GET  /api/user/quotes          - Get user's quotes
-POST /api/user/quotes          - Create new quote
-PUT  /api/user/quotes/[id]     - Update quote
-DELETE /api/user/quotes/[id]   - Delete quote
-```
-
 ### Preferences
 
 ```
@@ -346,7 +314,6 @@ DELETE /api/user/upload-background - Delete custom background
 ### Other
 
 ```
-POST /api/translate            - Translate text
 POST /api/feedback             - Submit feedback
 GET  /api/reviews              - Get testimonials
 POST /api/track                - Track visitor
@@ -477,7 +444,6 @@ npm start
 | ------------------- | --------------------------------- |
 | `/`                 | Home - Swipe quotes               |
 | `/quote/[id]`       | Single quote view (SEO optimized) |
-| `/user-quote/[id]`  | User quote view (SEO optimized)   |
 | `/about`            | About us                          |
 | `/contact`          | Contact form                      |
 | `/feedback`         | Feedback form                     |
@@ -486,7 +452,6 @@ npm start
 | `/terms-of-service` | Terms of service                  |
 | `/cookie-policy`    | Cookie policy                     |
 | `/reset-password`   | Password reset                    |
-| `/admin`            | Admin dashboard                   |
 
 ---
 

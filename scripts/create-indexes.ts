@@ -105,18 +105,6 @@ const INDEXES: IndexDefinition[] = [
     options: { name: 'quotes_by_popularity' },
   },
 
-  // user_quotes - for user's created quotes and public quotes
-  {
-    collection: 'user_quotes',
-    index: { user_id: 1 },
-    options: { name: 'user_quotes_by_user' },
-  },
-  {
-    collection: 'user_quotes',
-    index: { is_public: 1, category_id: 1 },
-    options: { name: 'public_quotes_by_category' },
-  },
-
   // ========================================
   // CATEGORIES
   // ========================================

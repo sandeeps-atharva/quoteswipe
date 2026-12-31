@@ -1,6 +1,5 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { getCollection, toObjectId } from '@/lib/db';
-import { getUserIdFromRequest } from '@/lib/auth';
+import { getCollection } from '@/lib/db';
 import { sendEmail } from '@/lib/email';
 
 // Email template for new contact submission
@@ -33,8 +32,7 @@ function getContactNotificationHtml(contact: {
     .message-card { background: white; padding: 20px; border-radius: 10px; margin: 15px 0; border-left: 4px solid #10b981; }
     .subject-badge { display: inline-block; background: #d1fae5; color: #065f46; padding: 4px 12px; border-radius: 20px; font-size: 12px; margin-bottom: 10px; }
     .info { color: #666; font-size: 14px; margin-top: 15px; padding-top: 15px; border-top: 1px solid #eee; }
-    .btn { display: inline-block; background: #10b981; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; margin-top: 15px; }
-    .reply-btn { display: inline-block; background: #3B82F6; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; margin-left: 10px; }
+    .reply-btn { display: inline-block; background: #3B82F6; color: white; padding: 10px 20px; border-radius: 5px; text-decoration: none; margin-top: 15px; }
   </style>
 </head>
 <body>
@@ -54,7 +52,6 @@ function getContactNotificationHtml(contact: {
         </div>
       </div>
       
-      <a href="${process.env.NEXT_PUBLIC_APP_URL || 'https://quoteswipe.com'}/admin" class="btn">View in Admin</a>
       <a href="mailto:${contact.email}?subject=Re: ${encodeURIComponent(contact.subject)}" class="reply-btn">Reply to ${contact.name}</a>
     </div>
   </div>
@@ -116,58 +113,6 @@ function getAutoReplyHtml(name: string): string {
 `;
 }
 
-// GET - Get all contact submissions (admin only)
-export async function GET(request: NextRequest) {
-  try {
-    const userId = getUserIdFromRequest(request);
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const usersCollection = await getCollection('users');
-    const user: any = await usersCollection.findOne({ _id: toObjectId(userId) as any });
-
-    if (user?.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const { searchParams } = new URL(request.url);
-    const status = searchParams.get('status');
-
-    const contactCollection = await getCollection('contact_submissions');
-
-    const filter = status && status !== 'all' ? { status } : {};
-    const submissions = (await contactCollection
-      .find(filter)
-      .sort({ created_at: -1 })
-      .toArray()) as any[];
-
-    // Get counts by status
-    const total = await contactCollection.countDocuments();
-    const newCount = await contactCollection.countDocuments({ status: 'new' });
-    const readCount = await contactCollection.countDocuments({ status: 'read' });
-    const repliedCount = await contactCollection.countDocuments({ status: 'replied' });
-    const closedCount = await contactCollection.countDocuments({ status: 'closed' });
-
-    return NextResponse.json(
-      {
-        submissions: submissions.map((s: any) => ({ ...s, id: s.id || s._id?.toString() })),
-        counts: {
-          total,
-          new_count: newCount,
-          read_count: readCount,
-          replied_count: repliedCount,
-          closed_count: closedCount,
-        },
-      },
-      { status: 200 }
-    );
-  } catch (error) {
-    console.error('Get contact submissions error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-}
-
 // POST - Submit contact form
 export async function POST(request: NextRequest) {
   try {
@@ -221,97 +166,6 @@ export async function POST(request: NextRequest) {
     );
   } catch (error) {
     console.error('Submit contact error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-}
-
-// PATCH - Update contact submission status (admin only)
-export async function PATCH(request: NextRequest) {
-  try {
-    const userId = getUserIdFromRequest(request);
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const usersCollection = await getCollection('users');
-    const user: any = await usersCollection.findOne({ _id: toObjectId(userId) as any });
-
-    if (user?.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const body = await request.json();
-    const { submissionId, status, admin_notes } = body;
-
-    if (!submissionId) {
-      return NextResponse.json({ error: 'Submission ID required' }, { status: 400 });
-    }
-
-    const validStatuses = ['new', 'read', 'replied', 'closed'];
-    if (status && !validStatuses.includes(status)) {
-      return NextResponse.json({ error: 'Invalid status' }, { status: 400 });
-    }
-
-    const updates: any = {};
-
-    if (status) {
-      updates.status = status;
-      if (status === 'replied') {
-        updates.replied_at = new Date();
-      }
-    }
-
-    if (admin_notes !== undefined) {
-      updates.admin_notes = admin_notes;
-    }
-
-    if (Object.keys(updates).length === 0) {
-      return NextResponse.json({ error: 'No updates provided' }, { status: 400 });
-    }
-
-    const contactCollection = await getCollection('contact_submissions');
-    await contactCollection.updateOne(
-      { $or: [{ id: submissionId }, { _id: toObjectId(submissionId) as any }] },
-      { $set: updates }
-    );
-
-    return NextResponse.json({ message: 'Contact submission updated' }, { status: 200 });
-  } catch (error) {
-    console.error('Update contact submission error:', error);
-    return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
-  }
-}
-
-// DELETE - Delete contact submission (admin only)
-export async function DELETE(request: NextRequest) {
-  try {
-    const userId = getUserIdFromRequest(request);
-    if (!userId) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-
-    const usersCollection = await getCollection('users');
-    const user: any = await usersCollection.findOne({ _id: toObjectId(userId) as any });
-
-    if (user?.role !== 'admin') {
-      return NextResponse.json({ error: 'Forbidden' }, { status: 403 });
-    }
-
-    const { searchParams } = new URL(request.url);
-    const submissionId = searchParams.get('id');
-
-    if (!submissionId) {
-      return NextResponse.json({ error: 'Submission ID required' }, { status: 400 });
-    }
-
-    const contactCollection = await getCollection('contact_submissions');
-    await contactCollection.deleteOne({
-      $or: [{ id: submissionId }, { _id: toObjectId(submissionId) as any }],
-    });
-
-    return NextResponse.json({ message: 'Contact submission deleted' }, { status: 200 });
-  } catch (error) {
-    console.error('Delete contact submission error:', error);
     return NextResponse.json({ error: 'Internal server error' }, { status: 500 });
   }
 }

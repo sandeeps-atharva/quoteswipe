@@ -240,8 +240,6 @@ function shuffleArray<T>(array: T[]): T[] {
 async function getOptimizedQuotes(categoriesParam: string | null): Promise<any[]> {
   const quotesCollection = await getCollection('quotes');
   const categoriesCollection = await getCollection('categories');
-  const userQuotesCollection = await getCollection('user_quotes');
-  const usersCollection = await getCollection('users');
   const likesCollection = await getCollection('user_likes');
   const dislikesCollection = await getCollection('user_dislikes');
 
@@ -262,85 +260,35 @@ async function getOptimizedQuotes(categoriesParam: string | null): Promise<any[]
     }
   }
 
-  const categoryFilter = categoryIds.length > 0 ? { $in: categoryIds } : { $exists: true };
-
   // ========================================================================
   // PARALLEL EXECUTION: Run all independent queries simultaneously
   // ========================================================================
-  const [allCategories, regularQuotes, publicUserQuotes, likeCounts, dislikeCounts] =
-    await Promise.all([
-      // 1. Get all categories (for mapping)
-      categoriesCollection.find({}).toArray(),
+  const [allCategories, regularQuotes, likeCounts, dislikeCounts] = await Promise.all([
+    // 1. Get all categories (for mapping)
+    categoriesCollection.find({}).toArray(),
 
-      // 2. Get regular quotes with optimized aggregation pipeline
-      quotesCollection
-        .aggregate([
-          { $match: categoryIds.length > 0 ? { category_id: { $in: categoryIds } } : {} },
-          {
-            $project: {
-              _id: 1,
-              id: 1,
-              text: 1,
-              author: 1,
-              category_id: 1,
-            },
+    // 2. Get regular quotes with optimized aggregation pipeline
+    quotesCollection
+      .aggregate([
+        { $match: categoryIds.length > 0 ? { category_id: { $in: categoryIds } } : {} },
+        {
+          $project: {
+            _id: 1,
+            id: 1,
+            text: 1,
+            author: 1,
+            category_id: 1,
           },
-        ])
-        .toArray(),
+        },
+      ])
+      .toArray(),
 
-      // 3. Get public user quotes with optimized aggregation
-      userQuotesCollection
-        .aggregate([
-          {
-            $match: {
-              $or: [{ is_public: true }, { is_public: 1 }],
-              ...(categoryIds.length > 0 ? { category_id: categoryFilter } : {}),
-            },
-          },
-          {
-            $lookup: {
-              from: 'users',
-              let: { userId: '$user_id' },
-              pipeline: [
-                {
-                  $match: {
-                    $expr: {
-                      $or: [
-                        { $eq: [{ $toString: '$_id' }, { $toString: '$$userId' }] },
-                        { $eq: ['$id', '$$userId'] },
-                      ],
-                    },
-                  },
-                },
-                { $project: { name: 1 } },
-              ],
-              as: 'user',
-            },
-          },
-          {
-            $project: {
-              _id: 1,
-              id: 1,
-              text: 1,
-              author: 1,
-              category_id: 1,
-              user_id: 1,
-              is_public: 1,
-              custom_background: 1,
-              creator_name: { $ifNull: [{ $arrayElemAt: ['$user.name', 0] }, 'Anonymous'] },
-            },
-          },
-        ])
-        .toArray(),
+    // 3. Get like counts using aggregation (more efficient than separate queries)
+    likesCollection.aggregate([{ $group: { _id: '$quote_id', count: { $sum: 1 } } }]).toArray(),
 
-      // 4. Get like counts using aggregation (more efficient than separate queries)
-      likesCollection.aggregate([{ $group: { _id: '$quote_id', count: { $sum: 1 } } }]).toArray(),
-
-      // 5. Get dislike counts
-      dislikesCollection
-        .aggregate([{ $group: { _id: '$quote_id', count: { $sum: 1 } } }])
-        .toArray(),
-    ]);
+    // 4. Get dislike counts
+    dislikesCollection.aggregate([{ $group: { _id: '$quote_id', count: { $sum: 1 } } }]).toArray(),
+  ]);
 
   // ========================================================================
   // FAST LOOKUPS: Create maps for O(1) lookups instead of O(n) searches
@@ -381,29 +329,8 @@ async function getOptimizedQuotes(categoriesParam: string | null): Promise<any[]
     };
   });
 
-  const formattedUserQuotes = publicUserQuotes.map((uq: any) => {
-    const catId = normalizeId(uq.category_id);
-    const category = categoryMap.get(catId);
-
-    return {
-      id: `user_${normalizeId(uq.id || uq._id)}`,
-      text: uq.text,
-      author: uq.author,
-      category: category?.name || 'Personal',
-      category_icon: category?.icon || '✨',
-      category_id: uq.category_id,
-      likes_count: 0,
-      dislikes_count: 0,
-      quote_type: 'user',
-      creator_id: uq.user_id,
-      creator_name: uq.creator_name,
-      is_public: uq.is_public,
-      custom_background: uq.custom_background,
-    };
-  });
-
-  // Combine quotes (don't shuffle here - shuffle once when caching)
-  return [...formattedQuotes, ...formattedUserQuotes];
+  // Don't shuffle here - shuffle once when caching
+  return formattedQuotes;
 }
 
 /**
@@ -511,7 +438,7 @@ export async function GET(request: NextRequest) {
         ...q,
         is_liked: userData.likes.has(q.id) ? 1 : 0,
         is_saved: userData.saves.has(q.id) ? 1 : 0,
-        is_own_quote: q.quote_type === 'user' && normalizeId(q.creator_id) === userId ? 1 : 0,
+        is_own_quote: 0,
       }));
     } else {
       // For non-authenticated users, add default values
@@ -589,8 +516,6 @@ export function invalidateUserDataCache(userId: string) {
 // Run these commands in your MongoDB to create optimal indexes:
 //
 // db.quotes.createIndex({ category_id: 1 })
-// db.user_quotes.createIndex({ is_public: 1, category_id: 1 })
-// db.user_quotes.createIndex({ user_id: 1 })
 // db.user_likes.createIndex({ user_id: 1, quote_id: 1 })
 // db.user_likes.createIndex({ quote_id: 1 })
 // db.user_saved.createIndex({ user_id: 1, quote_id: 1 })

@@ -9,7 +9,6 @@ type ModalName =
   | 'search'
   | 'saveQuote'
   | 'customization'
-  | 'createQuote'
   | 'onboarding'
   | 'sidebar'
   | 'optionsMenu';
@@ -21,7 +20,6 @@ interface ModalState {
   search: boolean;
   saveQuote: boolean;
   customization: boolean;
-  createQuote: boolean;
   onboarding: boolean;
   sidebar: boolean;
   optionsMenu: boolean;
@@ -43,7 +41,6 @@ const initialState: ModalState = {
   search: false,
   saveQuote: false,
   customization: false,
-  createQuote: false,
   onboarding: false,
   sidebar: false,
   optionsMenu: false,
@@ -88,7 +85,6 @@ export function useModalStates() {
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [showSaveQuoteModal, setShowSaveQuoteModal] = useState(false);
   const [showCustomizationModal, setShowCustomizationModal] = useState(false);
-  const [showCreateQuoteModal, setShowCreateQuoteModal] = useState(false);
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const [showOptionsMenu, setShowOptionsMenu] = useState(false);
@@ -106,8 +102,6 @@ export function useModalStates() {
     setShowSaveQuoteModal,
     showCustomizationModal,
     setShowCustomizationModal,
-    showCreateQuoteModal,
-    setShowCreateQuoteModal,
     showOnboarding,
     setShowOnboarding,
     isSidebarOpen,

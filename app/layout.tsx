@@ -24,7 +24,6 @@ import {
 } from 'next/font/google';
 import './globals.css';
 import { ThemeProvider } from '@/contexts/ThemeContext';
-import { LanguageProvider } from '@/contexts/LanguageContext';
 import { BackgroundsProvider } from '@/contexts/BackgroundsContext';
 import { UserProvider } from '@/contexts/UserContext';
 import CustomToaster from '@/components/CustomToaster';
@@ -519,7 +518,6 @@ const jsonLd = {
     'Create custom quote cards',
     '210+ quote categories',
     '60+ themes and 75+ fonts',
-    'Multi-language support',
     'Dark mode support',
   ],
 };
@@ -576,10 +574,10 @@ const faqJsonLd = {
     },
     {
       '@type': 'Question',
-      name: 'Can I create my own quotes on QuoteSwipe?',
+      name: 'Can I customize quotes on QuoteSwipe?',
       acceptedAnswer: {
         '@type': 'Answer',
-        text: 'Yes! You can create your own quotes, customize them with 60+ themes, 75+ fonts, and custom background images. You can make them public to share with others or keep them private.',
+        text: 'Yes! You can customize quotes with 60+ themes, 75+ fonts, and custom background images.',
       },
     },
     {
@@ -704,16 +702,14 @@ export default function RootLayout({
         `}
       >
         <ThemeProvider>
-          <LanguageProvider>
-            <UserProvider>
-              <BackgroundsProvider>
-                <CustomToaster />
-                {children}
-                <CookieConsent />
-                <InstallAppModal />
-              </BackgroundsProvider>
-            </UserProvider>
-          </LanguageProvider>
+          <UserProvider>
+            <BackgroundsProvider>
+              <CustomToaster />
+              {children}
+              <CookieConsent />
+              <InstallAppModal />
+            </BackgroundsProvider>
+          </UserProvider>
         </ThemeProvider>
       </body>
     </html>

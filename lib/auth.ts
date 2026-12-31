@@ -1,5 +1,5 @@
 import jwt from 'jsonwebtoken';
-import { NextRequest, NextResponse } from 'next/server';
+import { NextRequest } from 'next/server';
 import { getCollection, toObjectId } from './db';
 
 const JWT_SECRET = process.env.JWT_SECRET || 'your-secret-key-change-in-production';
@@ -62,33 +62,4 @@ export async function getUserFromRequest(request: NextRequest): Promise<{
     console.error('getUserFromRequest error:', error);
     return null;
   }
-}
-
-// Admin authorization middleware helper
-export async function requireAdmin(
-  request: NextRequest
-): Promise<
-  | { authorized: true; user: { userId: string; email: string; role: 'admin'; name: string } }
-  | { authorized: false; response: NextResponse }
-> {
-  const user = await getUserFromRequest(request);
-
-  if (!user) {
-    return {
-      authorized: false,
-      response: NextResponse.json({ error: 'Unauthorized' }, { status: 401 }),
-    };
-  }
-
-  if (user.role !== 'admin') {
-    return {
-      authorized: false,
-      response: NextResponse.json({ error: 'Forbidden: Admin access required' }, { status: 403 }),
-    };
-  }
-
-  return {
-    authorized: true,
-    user: { ...user, role: 'admin' },
-  };
 }

@@ -385,9 +385,6 @@ ${getHeader('Welcome to QuoteSwipe! 🎉', 'Your daily dose of inspiration await
         <td style="padding: 8px 0; font-size: 14px; color: #52525b;">🏷️ Browse quotes by category</td>
       </tr>
       <tr>
-        <td style="padding: 8px 0; font-size: 14px; color: #52525b;">🌍 Translate quotes to 100+ languages</td>
-      </tr>
-      <tr>
         <td style="padding: 8px 0; font-size: 14px; color: #52525b;">🎨 Customize your quote card style</td>
       </tr>
     </table>
@@ -416,148 +413,6 @@ ${getHeader('Welcome to QuoteSwipe! 🎉', 'Your daily dose of inspiration await
         </td>
       </tr>
     </table>
-  </td>
-</tr>
-`;
-
-  return getEmailWrapper(content, appUrl);
-}
-
-// Festival email template
-export function festivalEmailTemplate(
-  user: User,
-  festivalName: string,
-  quote: Quote,
-  appUrl: string,
-  customMessage?: string
-): string {
-  const festivalColors: Record<string, { gradient: string; accent: string; emoji: string }> = {
-    'New Year': {
-      gradient: 'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-      accent: '#667eea',
-      emoji: '🎆',
-    },
-    "Valentine's Day": {
-      gradient: 'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-      accent: '#f5576c',
-      emoji: '💕',
-    },
-    Holi: {
-      gradient: 'linear-gradient(135deg, #ff9a9e 0%, #fad0c4 50%, #a18cd1 100%)',
-      accent: '#ff9a9e',
-      emoji: '🌈',
-    },
-    Easter: {
-      gradient: 'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
-      accent: '#667eea',
-      emoji: '🐰',
-    },
-    Diwali: {
-      gradient: 'linear-gradient(135deg, #fbbf24 0%, #f59e0b 50%, #d97706 100%)',
-      accent: '#f59e0b',
-      emoji: '🪔',
-    },
-    Christmas: {
-      gradient: 'linear-gradient(135deg, #c41e3a 0%, #165b33 100%)',
-      accent: '#c41e3a',
-      emoji: '🎄',
-    },
-    Thanksgiving: {
-      gradient: 'linear-gradient(135deg, #d97706 0%, #92400e 100%)',
-      accent: '#d97706',
-      emoji: '🦃',
-    },
-    'Independence Day': {
-      gradient: 'linear-gradient(135deg, #ff6b35 0%, #138808 100%)',
-      accent: '#ff6b35',
-      emoji: '🇮🇳',
-    },
-    Eid: {
-      gradient: 'linear-gradient(135deg, #059669 0%, #047857 100%)',
-      accent: '#059669',
-      emoji: '🌙',
-    },
-    'Raksha Bandhan': {
-      gradient: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)',
-      accent: '#ec4899',
-      emoji: '🎀',
-    },
-    'Ganesh Chaturthi': {
-      gradient: 'linear-gradient(135deg, #f97316 0%, #ea580c 100%)',
-      accent: '#f97316',
-      emoji: '🙏',
-    },
-    Navratri: {
-      gradient: 'linear-gradient(135deg, #dc2626 0%, #991b1b 100%)',
-      accent: '#dc2626',
-      emoji: '💃',
-    },
-    'Durga Puja': {
-      gradient: 'linear-gradient(135deg, #dc2626 0%, #facc15 100%)',
-      accent: '#dc2626',
-      emoji: '🔱',
-    },
-    Onam: {
-      gradient: 'linear-gradient(135deg, #fbbf24 0%, #22c55e 100%)',
-      accent: '#fbbf24',
-      emoji: '🌼',
-    },
-    Pongal: {
-      gradient: 'linear-gradient(135deg, #f97316 0%, #fbbf24 100%)',
-      accent: '#f97316',
-      emoji: '🍚',
-    },
-    'Makar Sankranti': {
-      gradient: 'linear-gradient(135deg, #f97316 0%, #0ea5e9 100%)',
-      accent: '#f97316',
-      emoji: '🪁',
-    },
-    'Republic Day': {
-      gradient: 'linear-gradient(135deg, #ff6b35 0%, #138808 100%)',
-      accent: '#ff6b35',
-      emoji: '🇮🇳',
-    },
-    "Mother's Day": {
-      gradient: 'linear-gradient(135deg, #ec4899 0%, #f472b6 100%)',
-      accent: '#ec4899',
-      emoji: '👩‍👧',
-    },
-    "Father's Day": {
-      gradient: 'linear-gradient(135deg, #3b82f6 0%, #1d4ed8 100%)',
-      accent: '#3b82f6',
-      emoji: '👨‍👧',
-    },
-  };
-
-  const colors = festivalColors[festivalName] || festivalColors['New Year'];
-
-  const content = `
-${getHeader(`${colors.emoji} Happy ${festivalName}! ${colors.emoji}`, 'Wishing you joy, peace, and inspiration', colors.gradient)}
-
-<!-- Content -->
-<tr>
-  <td class="mobile-padding" style="padding: 32px 24px;">
-    <p style="margin: 0 0 20px; font-size: 17px; color: #3f3f46;">
-      Dear <strong>${user.name}</strong>,
-    </p>
-    
-    <p style="margin: 0 0 24px; font-size: 15px; line-height: 1.6; color: #52525b;">
-      ${customMessage || `On this special occasion of ${festivalName}, we wanted to share something meaningful with you. May this day bring you happiness and inspire you to spread positivity!`}
-    </p>
-    
-    ${getQuoteCard(quote, colors.accent)}
-    
-    <p style="margin: 0 0 8px; font-size: 15px; color: #52525b;">
-      We hope this quote resonates with the spirit of ${festivalName} and adds a touch of wisdom to your celebrations!
-    </p>
-    
-    ${getCTAButton('Discover More Quotes', appUrl, colors.gradient)}
-    
-    <p style="margin: 24px 0; font-size: 15px; color: #52525b; text-align: center;">
-        ${colors.emoji} Wishing you and your loved ones a wonderful ${festivalName}! ${colors.emoji}
-      </p>
-      
-    ${getInfoBox('🎁 Spread the joy!', `Share this quote with your friends and family. Visit <a href="${appUrl}" style="color: ${colors.accent}; text-decoration: none;">QuoteSwipe</a> to discover more inspiring quotes.`)}
   </td>
 </tr>
 `;
@@ -795,7 +650,6 @@ What you can do with QuoteSwipe:
 • 📚 Save your favorites for later
 • 📤 Share quotes with friends & family
 • 🏷️ Browse quotes by category
-• 🌍 Translate quotes to 100+ languages
 • 🎨 Customize your quote card style
 
 📸 FOLLOW US ON INSTAGRAM!
@@ -805,32 +659,6 @@ https://www.instagram.com/quote_swipe/
 Have questions or feedback? 
 • Contact us: ${appUrl}/contact
 • Share feedback: ${appUrl}/feedback
-${getFooterText(appUrl)}
-`;
-}
-
-export function festivalEmailText(
-  user: User,
-  festivalName: string,
-  quote: Quote,
-  appUrl: string,
-  customMessage?: string
-): string {
-  return `
-Happy ${festivalName}, ${user.name}! 🎉
-
-${customMessage || `On this special occasion of ${festivalName}, we wanted to share something meaningful with you.`}
-
-"${quote.text}"
-— ${quote.author}
-
-We hope this quote resonates with the spirit of ${festivalName}!
-
-Discover more quotes at: ${appUrl}
-
-Spread the joy! Share this quote with your friends and family.
-
-Warm wishes from the QuoteSwipe team!
 ${getFooterText(appUrl)}
 `;
 }
@@ -906,59 +734,6 @@ Hello ${user.name}!
 ${message}
 
 ${ctaText}: ${ctaLink}
-${getFooterText(appUrl)}
-`;
-}
-
-// Custom email template (without festival/quote requirement)
-export function customEmailTemplate(
-  user: User,
-  subject: string,
-  message: string,
-  appUrl: string
-): string {
-  const content = `
-${getHeader('QuoteSwipe', 'A message for you')}
-
-<!-- Content -->
-<tr>
-  <td class="mobile-padding" style="padding: 32px 24px;">
-    <p style="margin: 0 0 20px; font-size: 17px; color: #3f3f46;">
-      Hello <strong>${user.name}</strong>! 👋
-    </p>
-    
-    <p style="margin: 0 0 24px; font-size: 15px; line-height: 1.8; color: #52525b; white-space: pre-wrap;">
-      ${message}
-    </p>
-    
-    ${getCTAButton('Visit QuoteSwipe', appUrl)}
-    
-    <p style="margin: 24px 0 0; font-size: 14px; color: #71717a; text-align: center;">
-      Best wishes,<br>
-      The QuoteSwipe Team
-    </p>
-  </td>
-</tr>
-`;
-
-  return getEmailWrapper(content, appUrl);
-}
-
-export function customEmailText(
-  user: User,
-  subject: string,
-  message: string,
-  appUrl: string
-): string {
-  return `
-Hello ${user.name}!
-
-${message}
-
-Visit QuoteSwipe: ${appUrl}
-
-Best wishes,
-The QuoteSwipe Team
 ${getFooterText(appUrl)}
 `;
 }

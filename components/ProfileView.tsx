@@ -7,7 +7,6 @@ import {
   Heart,
   ThumbsDown,
   Bookmark,
-  Sparkles,
   Edit2,
   Check,
   X,
@@ -16,10 +15,6 @@ import {
   Mail,
   Calendar,
   LogOut,
-  PenLine,
-  Camera,
-  Palette,
-  ImageIcon,
   ChevronRight,
   Settings,
   Info,
@@ -29,23 +24,9 @@ import {
   Trash2,
   Upload,
   Grid3X3,
-  Plus,
+  Camera,
 } from 'lucide-react';
 import { getRandomBackgroundForQuote } from '@/lib/constants';
-
-// Simple gradient array for created quotes that don't have custom backgrounds
-const PROFILE_GRADIENTS = [
-  'linear-gradient(135deg, #667eea 0%, #764ba2 100%)',
-  'linear-gradient(135deg, #f093fb 0%, #f5576c 100%)',
-  'linear-gradient(135deg, #4facfe 0%, #00f2fe 100%)',
-  'linear-gradient(135deg, #43e97b 0%, #38f9d7 100%)',
-  'linear-gradient(135deg, #fa709a 0%, #fee140 100%)',
-  'linear-gradient(135deg, #a8edea 0%, #fed6e3 100%)',
-  'linear-gradient(135deg, #ff9a9e 0%, #fecfef 100%)',
-  'linear-gradient(135deg, #ffecd2 0%, #fcb69f 100%)',
-  'linear-gradient(135deg, #667db6 0%, #0082c8 50%, #0082c8 100%)',
-  'linear-gradient(135deg, #11998e 0%, #38ef7d 100%)',
-];
 import Link from 'next/link';
 import Image from 'next/image';
 import toast from 'react-hot-toast';
@@ -74,30 +55,15 @@ interface SavedQuote {
   custom_background?: string | null;
 }
 
-interface UserQuote {
-  id: string | number;
-  text: string;
-  author: string;
-  category?: string;
-  category_icon?: string;
-  custom_background?: string;
-  is_public?: boolean;
-}
-
-type ProfileTab = 'saved' | 'created';
-
 interface ProfileViewProps {
   onBack: () => void;
-  onCreateQuote: () => void;
   onLogout: () => void;
   likedCount: number;
   savedCount: number;
   skippedCount: number;
-  myQuotesCount: number;
   isLoggingOut?: boolean;
   onProfileUpdate?: (profilePicture: string | null) => void;
   savedQuotes?: SavedQuote[];
-  userQuotes?: UserQuote[];
   onQuoteClick?: (
     quoteId: string | number,
     category?: string,
@@ -107,16 +73,13 @@ interface ProfileViewProps {
 
 export default function ProfileView({
   onBack,
-  onCreateQuote,
   onLogout,
   likedCount,
   savedCount,
   skippedCount,
-  myQuotesCount,
   isLoggingOut = false,
   onProfileUpdate,
   savedQuotes = [],
-  userQuotes = [],
   onQuoteClick,
 }: ProfileViewProps) {
   const [profileData, setProfileData] = useState<ProfileData | null>(null);
@@ -124,7 +87,6 @@ export default function ProfileView({
   const [isEditingName, setIsEditingName] = useState(false);
   const [editName, setEditName] = useState('');
   const [isSavingName, setIsSavingName] = useState(false);
-  const [activeTab, setActiveTab] = useState<ProfileTab>('saved');
   const [showUpdatePasswordModal, setShowUpdatePasswordModal] = useState(false);
   const [isUploadingPicture, setIsUploadingPicture] = useState(false);
   const [showPictureOptions, setShowPictureOptions] = useState(false);
@@ -668,7 +630,7 @@ export default function ProfileView({
               </div>
 
               {/* Stats Grid */}
-              <div className="grid grid-cols-4 gap-2 sm:gap-3">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3">
                 {[
                   {
                     icon: Heart,
@@ -683,13 +645,6 @@ export default function ProfileView({
                     label: 'Saved',
                     color: 'from-amber-500 to-yellow-500',
                     bg: 'bg-amber-50 dark:bg-amber-900/20',
-                  },
-                  {
-                    icon: Sparkles,
-                    count: myQuotesCount,
-                    label: 'Created',
-                    color: 'from-orange-500 to-rose-500',
-                    bg: 'bg-orange-50 dark:bg-orange-900/20',
                   },
                   {
                     icon: ThumbsDown,
@@ -724,50 +679,19 @@ export default function ProfileView({
                 ))}
               </div>
 
-              {/* Instagram-style Quote Grid */}
+              {/* Saved Quotes Grid */}
               <div className="bg-white dark:bg-stone-900 rounded-2xl sm:rounded-3xl shadow-sm border border-stone-100 dark:border-stone-800 overflow-hidden">
-                {/* Tab Switcher */}
-                <div className="flex border-b border-stone-100 dark:border-stone-800">
-                  <button
-                    onClick={() => setActiveTab('saved')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 sm:py-4 text-sm font-semibold transition-colors relative ${
-                      activeTab === 'saved'
-                        ? 'text-amber-600 dark:text-amber-400'
-                        : 'text-gray-500 hover:text-gray-700 dark:hover:text-gray-300'
-                    }`}
-                  >
-                    <Bookmark size={18} />
-                    <span>Saved</span>
-                    <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
-                      {savedQuotes.length}
-                    </span>
-                    {activeTab === 'saved' && (
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-amber-500" />
-                    )}
-                  </button>
-                  <button
-                    onClick={() => setActiveTab('created')}
-                    className={`flex-1 flex items-center justify-center gap-2 py-3 sm:py-4 text-sm font-semibold transition-colors relative ${
-                      activeTab === 'created'
-                        ? 'text-rose-600 dark:text-rose-400'
-                        : 'text-stone-500 hover:text-stone-700 dark:hover:text-stone-300'
-                    }`}
-                  >
-                    <Sparkles size={18} />
-                    <span>Created</span>
-                    <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-rose-100 dark:bg-rose-900/30 text-rose-600 dark:text-rose-400">
-                      {userQuotes.length}
-                    </span>
-                    {activeTab === 'created' && (
-                      <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-rose-500" />
-                    )}
-                  </button>
+                <div className="flex items-center justify-center gap-2 py-3 sm:py-4 text-sm font-semibold text-amber-600 dark:text-amber-400 border-b border-stone-100 dark:border-stone-800">
+                  <Bookmark size={18} />
+                  <span>Saved</span>
+                  <span className="ml-1 px-1.5 py-0.5 text-xs rounded-full bg-amber-100 dark:bg-amber-900/30 text-amber-600 dark:text-amber-400">
+                    {savedQuotes.length}
+                  </span>
                 </div>
 
                 {/* Grid Content */}
                 <div className="p-1">
-                  {activeTab === 'saved' ? (
-                    savedQuotes.length > 0 ? (
+                  {savedQuotes.length > 0 ? (
                       <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
                         {savedQuotes.map((quote) => {
                           // Get background - custom or random
@@ -851,139 +775,9 @@ export default function ProfileView({
                           Browse Quotes
                         </button>
                       </div>
-                    )
-                  ) : userQuotes.length > 0 ? (
-                    <div className="grid grid-cols-3 gap-0.5 sm:gap-1">
-                      {userQuotes.map((quote) => {
-                        // Get background - custom or random gradient
-                        const bgStyle = quote.custom_background
-                          ? quote.custom_background.startsWith('linear-gradient') ||
-                            quote.custom_background.startsWith('radial-gradient')
-                            ? { background: quote.custom_background }
-                            : {
-                                backgroundImage: `url(${quote.custom_background})`,
-                                backgroundSize: 'cover',
-                                backgroundPosition: 'center',
-                              }
-                          : {
-                              background:
-                                PROFILE_GRADIENTS[
-                                  Math.abs(
-                                    String(quote.id)
-                                      .split('')
-                                      .reduce((a, b) => a + b.charCodeAt(0), 0)
-                                  ) % PROFILE_GRADIENTS.length
-                                ],
-                            };
-
-                        return (
-                          <button
-                            key={quote.id}
-                            onClick={() =>
-                              onQuoteClick?.(
-                                `user_${quote.id}`,
-                                quote.category,
-                                quote.custom_background
-                              )
-                            }
-                            className="relative aspect-square overflow-hidden group active:scale-95 transition-transform"
-                          >
-                            {/* Background */}
-                            <div className="absolute inset-0" style={bgStyle} />
-                            {/* Dark overlay for text readability */}
-                            <div className="absolute inset-0 bg-gradient-to-t from-black/70 via-black/30 to-black/10" />
-
-                            {/* Quote Content - Always visible */}
-                            <div className="absolute inset-0 p-2 flex flex-col justify-between">
-                              {/* Top row - Public/Private indicator & Category */}
-                              <div className="flex justify-between items-start">
-                                <span className="text-white/80 text-xs drop-shadow-lg">
-                                  {quote.category_icon || '✨'}
-                                </span>
-                                {quote.is_public ? (
-                                  <div className="w-5 h-5 rounded-full bg-green-500/90 flex items-center justify-center shadow-lg">
-                                    <Check size={12} className="text-white" />
-                                  </div>
-                                ) : (
-                                  <div className="w-5 h-5 rounded-full bg-gray-600/90 flex items-center justify-center shadow-lg">
-                                    <Lock size={10} className="text-white" />
-                                  </div>
-                                )}
-                              </div>
-
-                              {/* Quote text */}
-                              <div className="text-left">
-                                <p className="text-white text-[9px] sm:text-[11px] font-medium leading-tight line-clamp-3 drop-shadow-lg">
-                                  &ldquo;{quote.text.slice(0, 80)}
-                                  {quote.text.length > 80 ? '...' : ''}&rdquo;
-                                </p>
-                                <p className="text-white/70 text-[8px] sm:text-[10px] mt-0.5 truncate drop-shadow">
-                                  — {quote.author}
-                                </p>
-                              </div>
-                            </div>
-
-                            {/* Hover effect */}
-                            <div className="absolute inset-0 bg-white/0 group-hover:bg-white/10 transition-colors" />
-                          </button>
-                        );
-                      })}
-                    </div>
-                  ) : (
-                    /* Empty State for Created */
-                    <div className="py-12 px-4 text-center">
-                      <div className="w-16 h-16 mx-auto mb-4 rounded-2xl bg-gradient-to-br from-rose-100 to-orange-100 dark:from-rose-900/30 dark:to-orange-900/30 flex items-center justify-center">
-                        <Plus size={28} className="text-rose-500" />
-                      </div>
-                      <h3 className="font-semibold text-stone-900 dark:text-white mb-1">
-                        No Quotes Created Yet
-                      </h3>
-                      <p className="text-sm text-stone-500 mb-4">
-                        Create your first inspiring quote
-                      </p>
-                      <button
-                        onClick={onCreateQuote}
-                        className="px-4 py-2 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white text-sm font-medium rounded-xl hover:opacity-90 transition-opacity"
-                      >
-                        Create Quote
-                      </button>
-                    </div>
-                  )}
+                    )}
                 </div>
               </div>
-
-              {/* Create Quote CTA */}
-              <button
-                onClick={onCreateQuote}
-                className="w-full relative overflow-hidden rounded-2xl group active:scale-[0.98] transition-transform"
-              >
-                <div className="absolute inset-0 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500" />
-                <div className="absolute inset-0 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 blur-xl opacity-50 group-hover:opacity-70 transition-opacity" />
-                <div className="relative flex items-center gap-4 p-4 sm:p-5">
-                  <div className="w-14 h-14 sm:w-16 sm:h-16 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center">
-                    <PenLine size={24} className="sm:w-7 sm:h-7 text-white" />
-                  </div>
-                  <div className="flex-1 text-left">
-                    <h3 className="font-bold text-white text-base sm:text-lg">Create Your Quote</h3>
-                    <div className="flex items-center gap-3 mt-1.5">
-                      {[
-                        { icon: Camera, label: 'Photo' },
-                        { icon: ImageIcon, label: 'Upload' },
-                        { icon: Palette, label: '60+ Themes' },
-                      ].map((item, idx) => (
-                        <span
-                          key={idx}
-                          className="flex items-center gap-1 text-white/80 text-[10px] sm:text-xs"
-                        >
-                          <item.icon size={12} className="sm:w-3.5 sm:h-3.5" />
-                          {item.label}
-                        </span>
-                      ))}
-                    </div>
-                  </div>
-                  <ChevronRight size={24} className="text-white/60" />
-                </div>
-              </button>
 
               {/* Settings Section */}
               <div className="bg-white dark:bg-stone-900 rounded-2xl shadow-sm border border-stone-100 dark:border-stone-800 overflow-hidden">

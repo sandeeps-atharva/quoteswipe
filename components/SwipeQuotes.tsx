@@ -4,14 +4,14 @@ import { useState, useRef, useEffect, useCallback, lazy, Suspense } from 'react'
 import toast from 'react-hot-toast';
 
 // Types
-import { Quote, Category, User, UserQuote, ShareQuote } from '@/types/quotes';
+import { Quote, Category, User, ShareQuote } from '@/types/quotes';
 
 // Components
 import Sidebar, { ViewMode } from './Sidebar';
 import QuoteCard from './QuoteCard';
 import FeedView from './FeedView';
 import ControlButtons, { ActionButtons } from './ControlButtons';
-import BottomNavBar, { NavTab, CreateType } from './BottomNavBar';
+import BottomNavBar, { NavTab } from './BottomNavBar';
 import OptionsMenu from './OptionsMenu';
 import Header from './Header';
 import FooterLinks from './FooterLinks';
@@ -50,16 +50,12 @@ const ShareModal = lazy(() => import('./ShareModal'));
 const InstagramFollowModal = lazy(() => import('./InstagramFollowModal'));
 const SearchModal = lazy(() => import('./SearchModal'));
 const CardCustomization = lazy(() => import('./CardCustomization'));
-const CreateQuoteModal = lazy(() => import('./CreateQuoteModal'));
 const CategoryOnboarding = lazy(() => import('./CategoryOnboarding'));
 const SaveQuoteModal = lazy(() => import('./SaveQuoteModal'));
-const ViewUserQuoteModal = lazy(() => import('./ViewUserQuoteModal'));
 const EditBackgroundModal = lazy(() => import('./EditBackgroundModal'));
-const QuoteReelModal = lazy(() => import('./QuoteReelModal'));
 
 // Lazy load views for bottom navigation
 const SavedQuotesView = lazy(() => import('./SavedQuotesView'));
-const MyQuotesView = lazy(() => import('./MyQuotesView'));
 const LikedQuotesView = lazy(() => import('./LikedQuotesView'));
 const SkippedQuotesView = lazy(() => import('./SkippedQuotesView'));
 const ProfileView = lazy(() => import('./ProfileView'));
@@ -114,8 +110,6 @@ export default function SwipeQuotes() {
   const [quoteToSave, setQuoteToSave] = useState<Quote | null>(null);
   const [showEditBackgroundModal, setShowEditBackgroundModal] = useState(false);
   const [quoteToEditBg, setQuoteToEditBg] = useState<Quote | null>(null);
-  const [showQuoteReelModal, setShowQuoteReelModal] = useState(false);
-  const [reelQuote, setReelQuote] = useState<Quote | null>(null); // Quote for reel, null for empty reel
   const [activeNavTab, setActiveNavTab] = useState<NavTab>('feed'); // Bottom nav active tab
   const [swipeCount, setSwipeCount] = useState(0); // For unauthenticated users
   const [authenticatedSwipeCount, setAuthenticatedSwipeCount] = useState(0); // For authenticated users
@@ -195,17 +189,11 @@ export default function SwipeQuotes() {
     Record<string, BackgroundImage>
   >({});
 
-  // User Quotes
-  const [showCreateQuoteModal, setShowCreateQuoteModal] = useState(false);
-  const [userQuotes, setUserQuotes] = useState<UserQuote[]>([]);
-  const [editingQuote, setEditingQuote] = useState<UserQuote | null>(null);
-  const [viewingUserQuote, setViewingUserQuote] = useState<UserQuote | null>(null);
-
   // Category Onboarding for new users
   const [showOnboarding, setShowOnboarding] = useState(false);
   const [allCategoriesForOnboarding, setAllCategoriesForOnboarding] = useState<Category[]>([]);
 
-  // Quote to share (can be either regular quote or user quote)
+  // Quote to share
   const [shareQuote, setShareQuote] = useState<ShareQuote | null>(null);
 
   // Pre-generated image for sharing (used when sharing from viewing modal)
@@ -246,32 +234,17 @@ export default function SwipeQuotes() {
       const startTime = performance.now();
 
       try {
-        // Check URL for quote ID (regular quotes) - supports alphanumeric IDs
+        // Check URL for quote ID - supports alphanumeric IDs
         const pathMatch = window.location.pathname.match(/^\/quote\/([a-zA-Z0-9_-]+)$/);
         const urlParams = new URLSearchParams(window.location.search);
         const quoteIdParam = urlParams.get('quote');
-
-        // Check URL for user quote ID - supports alphanumeric IDs
-        const userQuotePathMatch = window.location.pathname.match(
-          /^\/user-quote\/([a-zA-Z0-9_-]+)$/
-        );
-        const userQuoteIdParam = urlParams.get('user_quote');
 
         // Convert query param to path format for regular quotes
         if (quoteIdParam && !pathMatch) {
           window.history.replaceState({ quoteId: quoteIdParam }, '', `/quote/${quoteIdParam}`);
         }
 
-        // Convert query param to path format for user quotes
-        if (userQuoteIdParam && !userQuotePathMatch) {
-          window.history.replaceState(
-            { userQuoteId: userQuoteIdParam },
-            '',
-            `/user-quote/${userQuoteIdParam}`
-          );
-        }
-
-        if (pathMatch || quoteIdParam || userQuotePathMatch || userQuoteIdParam) {
+        if (pathMatch || quoteIdParam) {
           isInitialLoad.current = true;
           isRestoringFromUrl.current = true;
         }
@@ -387,15 +360,14 @@ export default function SwipeQuotes() {
             }
             setBackgroundImage(bg);
 
-            // Fetch additional user data in background (likes, saves, user quotes)
+            // Fetch additional user data in background (likes, saves)
             // This runs AFTER the app is ready, so it doesn't block initial render
             Promise.all([
               fetch('/api/user/likes', { credentials: 'include' }),
               fetch('/api/user/dislikes', { credentials: 'include' }),
               fetch('/api/user/saved', { credentials: 'include' }),
-              fetch('/api/user/quotes', { credentials: 'include' }),
             ])
-              .then(async ([likesRes, dislikesRes, savedRes, userQuotesRes]) => {
+              .then(async ([likesRes, dislikesRes, savedRes]) => {
                 if (likesRes.ok) {
                   const likesData = await likesRes.json();
                   setLikedQuotes(likesData.quotes || []);
@@ -423,10 +395,6 @@ export default function SwipeQuotes() {
                   if (Object.keys(backgrounds).length > 0) {
                     setSavedQuoteBackgrounds((prev) => ({ ...prev, ...backgrounds }));
                   }
-                }
-                if (userQuotesRes.ok) {
-                  const userQuotesData = await userQuotesRes.json();
-                  setUserQuotes(userQuotesData.quotes || []);
                 }
               })
               .catch(console.error);
@@ -543,73 +511,36 @@ export default function SwipeQuotes() {
   useEffect(() => {
     if (!isAppReady || quotes.length === 0) return;
 
-    // Check if URL is in /quote/[id] format (regular quotes) - supports alphanumeric IDs
+    // Check if URL is in /quote/[id] format - supports alphanumeric IDs
     const pathMatch = window.location.pathname.match(/^\/quote\/([a-zA-Z0-9_-]+)$/);
     const quoteIdFromPath = pathMatch ? pathMatch[1] : null;
-
-    // Check if URL is in /user-quote/[id] format (user quotes)
-    const userQuotePathMatch = window.location.pathname.match(/^\/user-quote\/([a-zA-Z0-9_-]+)$/);
-    const userQuoteIdFromPath = userQuotePathMatch ? userQuotePathMatch[1] : null;
 
     // Also check query parameters for backward compatibility
     const urlParams = new URLSearchParams(window.location.search);
     const quoteIdParam = urlParams.get('quote');
     const quoteIdFromQuery = quoteIdParam || null;
-    const userQuoteIdParam = urlParams.get('user_quote');
-
-    // Determine if this is a user quote
-    const isUserQuote = !!(userQuotePathMatch || userQuoteIdParam);
-    const userQuoteId = userQuoteIdFromPath || userQuoteIdParam;
     const quoteId = quoteIdFromPath || quoteIdFromQuery;
 
-    if ((quoteId || userQuoteId) && isRestoringFromUrl.current) {
+    if (quoteId && isRestoringFromUrl.current) {
       const filteredQuotes = getFilteredQuotes();
-      let quoteIndex = -1;
-
-      if (isUserQuote && userQuoteId) {
-        // Find user quote by matching `user_${id}` format
-        quoteIndex = filteredQuotes.findIndex((q) => String(q.id) === `user_${userQuoteId}`);
-      } else if (quoteId) {
-        // Find regular quote by ID (compare as strings to handle both number and string IDs)
-        quoteIndex = filteredQuotes.findIndex((q) => String(q.id) === String(quoteId));
-      }
+      const quoteIndex = filteredQuotes.findIndex((q) => String(q.id) === String(quoteId));
 
       if (quoteIndex !== -1 && currentIndex !== quoteIndex) {
         setCurrentIndex(quoteIndex);
-        // Update URL to match the quote type
-        if (isUserQuote && userQuoteId) {
-          window.history.replaceState(
-            { userQuoteId, index: quoteIndex },
-            '',
-            `/user-quote/${userQuoteId}`
-          );
-        } else if (quoteId) {
-          const newPath = `/quote/${quoteId}`;
-          if (!pathMatch || pathMatch[1] !== String(quoteId) || quoteIdParam) {
-            window.history.replaceState({ quoteId, index: quoteIndex }, '', newPath);
-          }
+        const newPath = `/quote/${quoteId}`;
+        if (!pathMatch || pathMatch[1] !== String(quoteId) || quoteIdParam) {
+          window.history.replaceState({ quoteId, index: quoteIndex }, '', newPath);
         }
       } else if (quoteIndex === -1) {
         // Quote not found, redirect to first quote
         const filteredQuotes = getFilteredQuotes();
         if (filteredQuotes.length > 0) {
-          const firstQuote = filteredQuotes[0];
-          const firstQuoteId = firstQuote.id;
-          const isFirstUserQuote = String(firstQuoteId).startsWith('user_');
-          if (isFirstUserQuote) {
-            const cleanId = String(firstQuoteId).replace('user_', '');
-            window.history.replaceState(
-              { userQuoteId: cleanId, index: 0 },
-              '',
-              `/user-quote/${cleanId}`
-            );
-          } else {
-            window.history.replaceState(
-              { quoteId: firstQuoteId, index: 0 },
-              '',
-              `/quote/${firstQuoteId}`
-            );
-          }
+          const firstQuoteId = filteredQuotes[0].id;
+          window.history.replaceState(
+            { quoteId: firstQuoteId, index: 0 },
+            '',
+            `/quote/${firstQuoteId}`
+          );
         }
         setCurrentIndex(0);
       }
@@ -617,27 +548,16 @@ export default function SwipeQuotes() {
       // Mark restoration complete
       isRestoringFromUrl.current = false;
       isInitialLoad.current = false;
-    } else if (!quoteId && !userQuoteId && isInitialLoad.current) {
+    } else if (!quoteId && isInitialLoad.current) {
       // No quote ID in URL (user visited root), update URL with current quote
       const filteredQuotes = getFilteredQuotes();
       if (filteredQuotes[currentIndex]) {
-        const currentQuote = filteredQuotes[currentIndex];
-        const currentQuoteId = currentQuote.id;
-        const isCurrentUserQuote = String(currentQuoteId).startsWith('user_');
-        if (isCurrentUserQuote) {
-          const cleanId = String(currentQuoteId).replace('user_', '');
-          window.history.replaceState(
-            { userQuoteId: cleanId, index: currentIndex },
-            '',
-            `/user-quote/${cleanId}`
-          );
-        } else {
-          window.history.replaceState(
-            { quoteId: currentQuoteId, index: currentIndex },
-            '',
-            `/quote/${currentQuoteId}`
-          );
-        }
+        const currentQuoteId = filteredQuotes[currentIndex].id;
+        window.history.replaceState(
+          { quoteId: currentQuoteId, index: currentIndex },
+          '',
+          `/quote/${currentQuoteId}`
+        );
       }
       isInitialLoad.current = false;
     }
@@ -650,26 +570,10 @@ export default function SwipeQuotes() {
     const filteredQuotes = getFilteredQuotes();
     if (filteredQuotes[currentIndex]) {
       const quoteId = filteredQuotes[currentIndex].id;
-      const isUserQuote = String(quoteId).startsWith('user_');
-
-      // Check current URL to see if it needs updating
       const currentPath = window.location.pathname;
-      let needsUpdate = false;
-      let newPath = '';
-
-      if (isUserQuote) {
-        const cleanId = String(quoteId).replace('user_', '');
-        newPath = `/user-quote/${cleanId}`;
-        needsUpdate = currentPath !== newPath;
-        if (needsUpdate) {
-          window.history.pushState({ userQuoteId: cleanId, index: currentIndex }, '', newPath);
-        }
-      } else {
-        newPath = `/quote/${quoteId}`;
-        needsUpdate = currentPath !== newPath;
-        if (needsUpdate) {
-          window.history.pushState({ quoteId, index: currentIndex }, '', newPath);
-        }
+      const newPath = `/quote/${quoteId}`;
+      if (currentPath !== newPath) {
+        window.history.pushState({ quoteId, index: currentIndex }, '', newPath);
       }
     }
   }, [currentIndex, isAppReady]);
@@ -764,19 +668,6 @@ export default function SwipeQuotes() {
       }, 300);
     }
   };
-
-  // Fetch user's created quotes
-  const fetchUserQuotes = useCallback(async () => {
-    try {
-      const response = await fetch('/api/user/quotes', { credentials: 'include' });
-      if (response.ok) {
-        const data = await response.json();
-        setUserQuotes(data.quotes || []);
-      }
-    } catch (error) {
-      console.error('Fetch user quotes error:', error);
-    }
-  }, []);
 
   // Save user's card style preferences (uses combined API)
   const saveCardStyle = async (
@@ -1790,7 +1681,6 @@ export default function SwipeQuotes() {
       category: currentQuote.category,
       category_icon: currentQuote.category_icon,
       likes_count: currentQuote.likes_count,
-      isUserQuote: false,
     });
     setShowShareModal(true);
   };
@@ -1804,14 +1694,6 @@ export default function SwipeQuotes() {
 
     setQuoteToEditBg(currentQuote);
     setShowEditBackgroundModal(true);
-  };
-
-  // Handle create reel with current quote (from control buttons)
-  const handleCreateReel = () => {
-    const filteredQuotes = getFilteredQuotes();
-    const currentQuote = filteredQuotes[currentIndex];
-    setReelQuote(currentQuote || null);
-    setShowQuoteReelModal(true);
   };
 
   // Desktop keyboard shortcuts for navigation and undo
@@ -1837,11 +1719,8 @@ export default function SwipeQuotes() {
         showSearchModal ||
         showSaveQuoteModal ||
         showCustomizationModal ||
-        showCreateQuoteModal ||
         showEditBackgroundModal ||
-        showQuoteReelModal ||
         showOnboarding ||
-        viewingUserQuote !== null ||
         isSidebarOpen;
 
       // Only work in feed tab with swipe view
@@ -1911,7 +1790,6 @@ export default function SwipeQuotes() {
               author: currentQuote.author,
               category: currentQuote.category,
               category_icon: currentQuote.category_icon,
-              isUserQuote: false,
               custom_background: currentQuote.custom_background || undefined,
             });
             setShowShareModal(true);
@@ -1930,11 +1808,8 @@ export default function SwipeQuotes() {
     showSearchModal,
     showSaveQuoteModal,
     showCustomizationModal,
-    showCreateQuoteModal,
     showEditBackgroundModal,
-    showQuoteReelModal,
     showOnboarding,
-    viewingUserQuote,
     isSidebarOpen,
     activeNavTab,
     viewMode,
@@ -2109,28 +1984,9 @@ export default function SwipeQuotes() {
     [savedQuotes, isAuthenticated]
   );
 
-  // Handle share for user-created quotes
-  const handleShareUserQuote = (quote: UserQuote) => {
-    setShareQuote({
-      id: `user_${quote.id}`,
-      text: quote.text,
-      author: quote.author,
-      category: quote.category || 'Personal',
-      category_icon: quote.category_icon || '✨',
-      isUserQuote: true,
-      is_public: quote.is_public,
-      custom_background: quote.custom_background || undefined,
-      background_id: quote.background_id,
-    });
-    setShowShareModal(true);
-  };
-
-  // Build URL path for a quote (handles both regular and user quotes)
+  // Build URL path for a quote
   const getQuotePath = useCallback((id: string | number): string => {
-    const idStr = String(id);
-    return idStr.startsWith('user_')
-      ? `/user-quote/${idStr.replace('user_', '')}`
-      : `/quote/${idStr}`;
+    return `/quote/${id}`;
   }, []);
 
   // Add category to selection without triggering a refetch
@@ -2211,22 +2067,12 @@ export default function SwipeQuotes() {
       // 2. Fetch the specific quote directly
       setIsLoadingQuotes(true);
 
-      // Check if this is a user quote (created quote)
-      const isUserQuote = quoteIdStr.startsWith('user_');
-      const actualQuoteId = isUserQuote ? quoteIdStr.replace('user_', '') : quoteIdStr;
-
       try {
-        // Use different API endpoint for user quotes
-        const apiUrl = isUserQuote ? `/api/user/quotes/${actualQuoteId}` : `/api/quotes/${quoteId}`;
-
-        const response = await fetch(apiUrl);
+        const response = await fetch(`/api/quotes/${quoteId}`);
         if (response.ok) {
           const { quote: fetchedQuote } = await response.json();
           if (fetchedQuote) {
-            // For user quotes, add the user_ prefix to match the feed format
-            const quote = isUserQuote
-              ? { ...fetchedQuote, id: `user_${fetchedQuote.id}` }
-              : fetchedQuote;
+            const quote = fetchedQuote;
 
             if (viewMode === 'swipe') {
               // Add to feed and navigate
@@ -2423,22 +2269,6 @@ export default function SwipeQuotes() {
         }}
         onQuoteClick={handleQuoteNavigation}
         onCustomizeClick={() => setShowCustomizationModal(true)}
-        onCreateQuoteClick={() => {
-          setEditingQuote(null);
-          setShowCreateQuoteModal(true);
-        }}
-        onEditQuoteClick={(quote) => {
-          setEditingQuote(quote);
-          setShowCreateQuoteModal(true);
-        }}
-        onViewQuoteClick={(quote) => {
-          setViewingUserQuote(quote);
-        }}
-        userQuotes={userQuotes}
-        onUserQuoteDelete={(quoteId: string | number) => {
-          setUserQuotes(userQuotes.filter((q) => String(q.id) !== String(quoteId)));
-        }}
-        onRefreshUserQuotes={fetchUserQuotes}
         onLikedClick={() => setActiveNavTab('liked')}
         onSkippedClick={() => setActiveNavTab('skipped')}
         onProfileClick={() => setActiveNavTab('profile')}
@@ -2463,7 +2293,6 @@ export default function SwipeQuotes() {
         userName={user?.name}
         likedCount={likedQuotes.length}
         skippedCount={dislikedQuotes.length}
-        isAdmin={user?.role === 'admin'}
         onProfileClick={() => setActiveNavTab('profile')}
         onLikedClick={() => setActiveNavTab('liked')}
         onSkippedClick={() => setActiveNavTab('skipped')}
@@ -2643,20 +2472,6 @@ export default function SwipeQuotes() {
         </Suspense>
       )}
 
-      {/* Quote Reel Modal - For creating video reels with or without quote */}
-      {showQuoteReelModal && (
-        <Suspense fallback={<ModalLoader />}>
-          <QuoteReelModal
-            isOpen={showQuoteReelModal}
-            onClose={() => {
-              setShowQuoteReelModal(false);
-              setReelQuote(null);
-            }}
-            quote={reelQuote}
-          />
-        </Suspense>
-      )}
-
       {showInstagramModal && (
         <Suspense fallback={<ModalLoader />}>
           <InstagramFollowModal
@@ -2698,78 +2513,6 @@ export default function SwipeQuotes() {
               // Use the same navigation handler as sidebar
               handleQuoteNavigation(quoteId, category);
             }}
-          />
-        </Suspense>
-      )}
-
-      {showCreateQuoteModal && (
-        <Suspense fallback={<ModalLoader />}>
-          <CreateQuoteModal
-            isOpen={showCreateQuoteModal}
-            onClose={() => {
-              setShowCreateQuoteModal(false);
-              setEditingQuote(null);
-            }}
-            onSuccess={(quote, cacheInvalidated) => {
-              if (editingQuote) {
-                // Update existing quote (compare as strings)
-                setUserQuotes(
-                  userQuotes.map((q) => (String(q.id) === String(quote.id) ? quote : q))
-                );
-              } else {
-                // Add new quote
-                setUserQuotes([quote, ...userQuotes]);
-              }
-              toast.success(editingQuote ? 'Quote updated!' : 'Quote created!');
-
-              // If server cache was invalidated (public quote), clear client cache and refetch
-              if (cacheInvalidated) {
-                // Clear client-side quotes cache
-                try {
-                  const keysToRemove: string[] = [];
-                  for (let i = 0; i < sessionStorage.length; i++) {
-                    const key = sessionStorage.key(i);
-                    if (key?.startsWith(CACHE_PREFIX + 'quotes_')) {
-                      keysToRemove.push(key);
-                    }
-                  }
-                  keysToRemove.forEach((key) => sessionStorage.removeItem(key));
-                } catch {
-                  // Ignore storage errors
-                }
-
-                // Refetch quotes to include the new public quote
-                fetchQuotes(true);
-                toast.success(
-                  quote.is_public ? 'Your quote is now public!' : 'Quote visibility updated!',
-                  { icon: '🌍' }
-                );
-              }
-            }}
-            categories={categories}
-            editQuote={editingQuote}
-          />
-        </Suspense>
-      )}
-
-      {/* View User Quote Modal */}
-      {viewingUserQuote && (
-        <Suspense fallback={<ModalLoader />}>
-          <ViewUserQuoteModal
-            quote={viewingUserQuote}
-            onClose={() => setViewingUserQuote(null)}
-            onEdit={(quote) => {
-              setEditingQuote(quote);
-              setViewingUserQuote(null);
-              setShowCreateQuoteModal(true);
-            }}
-            onShare={(quote) => {
-              setViewingUserQuote(null);
-              handleShareUserQuote(quote);
-            }}
-            cardTheme={cardTheme}
-            fontStyle={fontStyle}
-            backgroundImage={backgroundImage}
           />
         </Suspense>
       )}
@@ -2865,7 +2608,6 @@ export default function SwipeQuotes() {
               onShare={handleShare}
               onUndo={handleUndo}
               onEdit={handleEditBackground}
-              onCreateReel={handleCreateReel}
               canUndo={swipeHistory.length > 0}
               isUndoing={isUndoing}
               swipeDirection={isDragging && !isAnimating ? swipeDirection : null}
@@ -2932,25 +2674,9 @@ export default function SwipeQuotes() {
       <BottomNavBar
         activeTab={activeNavTab}
         onTabChange={(tab) => {
-          if (tab === 'create') {
-            // This is now handled by onCreateSelect
-            setEditingQuote(null);
-            setShowCreateQuoteModal(true);
-          } else {
-            setActiveNavTab(tab);
-          }
-        }}
-        onCreateSelect={(type: CreateType) => {
-          if (type === 'quote') {
-            setEditingQuote(null);
-            setShowCreateQuoteModal(true);
-          } else if (type === 'reel') {
-            setReelQuote(null); // Open reel modal without pre-set quote
-            setShowQuoteReelModal(true);
-          }
+          setActiveNavTab(tab);
         }}
         savedCount={savedQuotes.length}
-        myQuotesCount={userQuotes.length}
         isAuthenticated={isAuthenticated}
         onLoginRequired={() => setShowAuthModal(true)}
         onMenuClick={() => setShowOptionsMenu(true)}
@@ -2962,11 +2688,8 @@ export default function SwipeQuotes() {
           showSearchModal ||
           showSaveQuoteModal ||
           showCustomizationModal ||
-          showCreateQuoteModal ||
           showEditBackgroundModal ||
-          showQuoteReelModal ||
-          showOnboarding ||
-          viewingUserQuote !== null
+          showOnboarding
         }
         userProfilePicture={user?.profile_picture}
         userName={user?.name}
@@ -2989,7 +2712,6 @@ export default function SwipeQuotes() {
                 author: quote.author,
                 category: quote.category,
                 category_icon: quote.category_icon,
-                isUserQuote: false,
               });
               setShowShareModal(true);
             }}
@@ -3013,7 +2735,6 @@ export default function SwipeQuotes() {
                 author: quote.author,
                 category: quote.category,
                 category_icon: quote.category_icon,
-                isUserQuote: false,
                 custom_background: quote.custom_background || undefined,
               });
               setShowShareModal(true);
@@ -3041,48 +2762,8 @@ export default function SwipeQuotes() {
                 author: quote.author,
                 category: quote.category,
                 category_icon: quote.category_icon,
-                isUserQuote: false,
               });
               setShowShareModal(true);
-            }}
-          />
-        </Suspense>
-      )}
-
-      {/* My Quotes View - Full Screen */}
-      {activeNavTab === 'myquotes' && isAuthenticated && (
-        <Suspense fallback={<ModalLoader />}>
-          <MyQuotesView
-            onBack={() => setActiveNavTab('feed')}
-            onCreateQuote={() => {
-              setEditingQuote(null);
-              setShowCreateQuoteModal(true);
-            }}
-            onEditQuote={(quote) => {
-              setEditingQuote(quote);
-              setShowCreateQuoteModal(true);
-            }}
-            onShareQuote={(quote) => {
-              setShareQuote({
-                id: `user_${quote.id}`,
-                text: quote.text,
-                author: quote.author,
-                category: quote.category || 'Personal',
-                category_icon: quote.category_icon || '✨',
-                isUserQuote: true,
-                is_public: quote.is_public,
-                custom_background: quote.custom_background || undefined,
-                background_id: quote.background_id,
-              });
-              setShowShareModal(true);
-            }}
-            onViewQuote={(quote) => {
-              setViewingUserQuote(quote);
-            }}
-            quotes={userQuotes}
-            onRefresh={fetchUserQuotes}
-            onDeleteQuote={(quoteId) => {
-              setUserQuotes(userQuotes.filter((q) => String(q.id) !== String(quoteId)));
             }}
           />
         </Suspense>
@@ -3093,15 +2774,10 @@ export default function SwipeQuotes() {
         <Suspense fallback={<ModalLoader />}>
           <ProfileView
             onBack={() => setActiveNavTab('feed')}
-            onCreateQuote={() => {
-              setEditingQuote(null);
-              setShowCreateQuoteModal(true);
-            }}
             onLogout={handleLogout}
             likedCount={likedQuotes.length}
             savedCount={savedQuotes.length}
             skippedCount={dislikedQuotes.length}
-            myQuotesCount={userQuotes.length}
             isLoggingOut={isLoggingOut}
             onProfileUpdate={(profilePicture) => {
               setUser((prev) => (prev ? { ...prev, profile_picture: profilePicture } : null));
@@ -3113,15 +2789,6 @@ export default function SwipeQuotes() {
               category: q.category,
               category_icon: q.category_icon,
               custom_background: q.custom_background || null,
-            }))}
-            userQuotes={userQuotes.map((q) => ({
-              id: q.id,
-              text: q.text,
-              author: q.author,
-              category: q.category,
-              category_icon: q.category_icon,
-              custom_background: q.custom_background,
-              is_public: Boolean(q.is_public),
             }))}
             onQuoteClick={(quoteId, category, customBackground) => {
               setActiveNavTab('feed');

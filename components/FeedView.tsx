@@ -10,7 +10,6 @@ import {
   Check,
   ChevronUp,
   ThumbsDown,
-  Loader2,
   Sparkles,
   Quote as QuoteIcon,
   Palette,
@@ -21,11 +20,8 @@ import {
   CardTheme,
   getRandomBackgroundForQuote,
 } from '@/lib/constants';
-import { useTranslation } from '@/hooks/useTranslation';
-import { useLanguage } from '@/contexts/LanguageContext';
 
-// Separate component for translatable quote text
-interface TranslatableQuoteProps {
+interface QuoteTextProps {
   text: string;
   fontStyle: FontStyle;
   textColor: string;
@@ -63,17 +59,12 @@ const calculateLineHeight = (textLength: number): number => {
   return 1.6;
 };
 
-const TranslatableQuote = memo(function TranslatableQuote({
+const QuoteText = memo(function QuoteText({
   text,
   fontStyle,
   textColor,
   textLength,
-}: TranslatableQuoteProps) {
-  const { translatedText, isLoading: isTranslating } = useTranslation({ text, enabled: true });
-  const { isOriginal } = useLanguage();
-
-  const displayText = translatedText || text;
-
+}: QuoteTextProps) {
   // Responsive font sizes for mobile, tablet, and desktop (same as QuoteCard)
   const fontSizes = useMemo(
     () => ({
@@ -90,19 +81,6 @@ const TranslatableQuote = memo(function TranslatableQuote({
 
   return (
     <div className="text-center px-4 sm:px-6 md:px-8">
-      {/* Translation indicator - Mobile Optimized */}
-      {!isOriginal && isTranslating && (
-        <div className="flex items-center justify-center gap-1.5 sm:gap-2 mb-3 sm:mb-4">
-          <Loader2 size={14} className="sm:w-4 sm:h-4 animate-spin" style={{ color: textColor }} />
-          <span
-            className="text-xs sm:text-sm font-medium"
-            style={{ color: textColor, opacity: 0.8 }}
-          >
-            Translating...
-          </span>
-        </div>
-      )}
-
       {/* Opening quote mark - Mobile Optimized */}
       <QuoteIcon
         size={24}
@@ -112,7 +90,7 @@ const TranslatableQuote = memo(function TranslatableQuote({
       />
 
       <p
-        className={`font-medium transition-opacity duration-200 ${isTranslating ? 'opacity-40' : 'opacity-100'}`}
+        className="font-medium"
         style={{
           fontFamily: fontStyle.fontFamily,
           fontWeight: fontStyle.fontWeight,
@@ -130,7 +108,7 @@ const TranslatableQuote = memo(function TranslatableQuote({
           overflow: 'hidden',
         }}
       >
-        {displayText}
+        {text}
       </p>
     </div>
   );
@@ -442,7 +420,7 @@ export default function FeedView({
 
                 {/* Quote Content - Centered with Mobile Optimized Spacing */}
                 <div className="absolute inset-0 flex flex-col items-center justify-center px-4 sm:px-6 md:px-8 pb-20 sm:pb-24">
-                  <TranslatableQuote
+                  <QuoteText
                     text={quote.text}
                     fontStyle={fontStyle}
                     textColor={quoteBg.textColor || '#ffffff'}

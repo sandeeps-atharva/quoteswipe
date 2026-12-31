@@ -25,7 +25,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
         disallow: [
           '/api/',
-          '/admin/',
           '/reset-password',
           '/_next/',
           '/private/',
@@ -37,7 +36,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: 'Googlebot',
         allow: '/',
-        disallow: ['/api/', '/admin/', '/reset-password'],
+        disallow: ['/api/', '/reset-password'],
       },
       // Google Image bot - allow images
       {
@@ -48,14 +47,14 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: 'Bingbot',
         allow: '/',
-        disallow: ['/api/', '/admin/', '/reset-password'],
+        disallow: ['/api/', '/reset-password'],
         crawlDelay: 1,
       },
       // DuckDuckGo
       {
         userAgent: 'DuckDuckBot',
         allow: '/',
-        disallow: ['/api/', '/admin/'],
+        disallow: ['/api/'],
       },
       // Block AI training bots
       {

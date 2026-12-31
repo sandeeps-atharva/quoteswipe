@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useCallback } from 'react';
-import { Quote, UserQuote } from '@/types/quotes';
+import { Quote } from '@/types/quotes';
 import { BackgroundImage } from '@/lib/constants';
 import { createCustomBg } from './useCardStyle';
 
@@ -9,15 +9,12 @@ interface UseUserDataReturn {
   likedQuotes: Quote[];
   dislikedQuotes: Quote[];
   savedQuotes: Quote[];
-  userQuotes: UserQuote[];
   savedQuoteBackgrounds: Record<string, BackgroundImage>;
   setLikedQuotes: React.Dispatch<React.SetStateAction<Quote[]>>;
   setDislikedQuotes: React.Dispatch<React.SetStateAction<Quote[]>>;
   setSavedQuotes: React.Dispatch<React.SetStateAction<Quote[]>>;
-  setUserQuotes: React.Dispatch<React.SetStateAction<UserQuote[]>>;
   setSavedQuoteBackgrounds: React.Dispatch<React.SetStateAction<Record<string, BackgroundImage>>>;
   fetchUserData: () => Promise<void>;
-  fetchUserQuotes: () => Promise<void>;
   likeQuote: (quote: Quote, isAuthenticated: boolean) => void;
   dislikeQuote: (quote: Quote, isAuthenticated: boolean) => void;
   saveQuote: (quote: Quote, customBackground: string | null, isAuthenticated: boolean) => void;
@@ -29,7 +26,6 @@ export function useUserData(): UseUserDataReturn {
   const [likedQuotes, setLikedQuotes] = useState<Quote[]>([]);
   const [dislikedQuotes, setDislikedQuotes] = useState<Quote[]>([]);
   const [savedQuotes, setSavedQuotes] = useState<Quote[]>([]);
-  const [userQuotes, setUserQuotes] = useState<UserQuote[]>([]);
   const [savedQuoteBackgrounds, setSavedQuoteBackgrounds] = useState<
     Record<string, BackgroundImage>
   >({});
@@ -74,18 +70,6 @@ export function useUserData(): UseUserDataReturn {
       }
     } catch (error) {
       console.error('Fetch user data error:', error);
-    }
-  }, []);
-
-  const fetchUserQuotes = useCallback(async () => {
-    try {
-      const response = await fetch('/api/user/quotes', { credentials: 'include' });
-      if (response.ok) {
-        const data = await response.json();
-        setUserQuotes(data.quotes || []);
-      }
-    } catch (error) {
-      console.error('Fetch user quotes error:', error);
     }
   }, []);
 
@@ -179,7 +163,6 @@ export function useUserData(): UseUserDataReturn {
     setLikedQuotes([]);
     setDislikedQuotes([]);
     setSavedQuotes([]);
-    setUserQuotes([]);
     setSavedQuoteBackgrounds({});
   }, []);
 
@@ -187,15 +170,12 @@ export function useUserData(): UseUserDataReturn {
     likedQuotes,
     dislikedQuotes,
     savedQuotes,
-    userQuotes,
     savedQuoteBackgrounds,
     setLikedQuotes,
     setDislikedQuotes,
     setSavedQuotes,
-    setUserQuotes,
     setSavedQuoteBackgrounds,
     fetchUserData,
-    fetchUserQuotes,
     likeQuote,
     dislikeQuote,
     saveQuote,

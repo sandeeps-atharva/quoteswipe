@@ -12,7 +12,6 @@ import {
   Quote,
   MessageSquare,
   Palette,
-  PenLine,
   Camera,
   Image as ImageIcon,
   Share2,
@@ -28,7 +27,6 @@ import {
   Smartphone,
   Monitor,
   Bell,
-  Languages,
   Shuffle,
   RefreshCw,
   Eye,
@@ -39,8 +37,6 @@ import {
   Layers,
   Grid3X3,
   Upload,
-  Trash2,
-  Edit,
   Copy,
   ExternalLink,
   QrCode,
@@ -207,39 +203,6 @@ export default function About() {
       ],
     },
     {
-      id: 'create',
-      title: '✍️ Create Your Quotes',
-      description: 'Design stunning personalized quote cards',
-      features: [
-        {
-          icon: <PenLine size={18} />,
-          title: 'Write Quotes',
-          desc: 'Create your own inspirational quotes',
-        },
-        {
-          icon: <Camera size={18} />,
-          title: 'Take Photo',
-          desc: 'Use camera for custom backgrounds',
-        },
-        {
-          icon: <Upload size={18} />,
-          title: 'Upload Images',
-          desc: 'Upload photos as backgrounds (bulk supported)',
-        },
-        {
-          icon: <Eye size={18} />,
-          title: 'Public/Private',
-          desc: 'Share publicly or keep private',
-        },
-        {
-          icon: <Edit size={18} />,
-          title: 'Edit Anytime',
-          desc: 'Modify your created quotes anytime',
-        },
-        { icon: <Trash2 size={18} />, title: 'Delete', desc: 'Remove quotes you no longer want' },
-      ],
-    },
-    {
       id: 'customize',
       title: '🎨 Customization',
       description: 'Make every quote card unique',
@@ -352,7 +315,6 @@ export default function About() {
           desc: 'Review quotes you skipped',
         },
         { icon: <Bookmark size={18} />, title: 'Saved Quotes', desc: 'Your bookmarked collection' },
-        { icon: <PenLine size={18} />, title: 'My Quotes', desc: 'Manage your created quotes' },
         {
           icon: <Lock size={18} />,
           title: 'Change Password',
@@ -411,7 +373,6 @@ export default function About() {
           title: 'Desktop Support',
           desc: 'Works great on desktop too',
         },
-        { icon: <Languages size={18} />, title: 'Multi-Language', desc: '100+ language support' },
       ],
     },
   ];
@@ -553,12 +514,6 @@ export default function About() {
 
           <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 sm:gap-4">
             {[
-              {
-                icon: <PenLine size={24} />,
-                title: 'Create Quotes',
-                desc: 'Write & customize',
-                gradient: 'from-orange-500 to-rose-500',
-              },
               {
                 icon: <Camera size={24} />,
                 title: 'Photo Backgrounds',

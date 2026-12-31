@@ -261,7 +261,6 @@ class SecureAPICache {
       CACHE_KEYS.USER_DISLIKES,
       CACHE_KEYS.USER_SAVED,
       CACHE_KEYS.USER_PREFERENCES,
-      CACHE_KEYS.USER_QUOTES,
       CACHE_KEYS.USER_THEME,
     ];
 
@@ -320,7 +319,6 @@ export const CACHE_KEYS = {
   USER_DISLIKES: 'user-dislikes',
   USER_SAVED: 'user-saved',
   USER_PREFERENCES: 'user-preferences',
-  USER_QUOTES: 'user-quotes',
   USER_THEME: 'user-theme',
 } as const;
 

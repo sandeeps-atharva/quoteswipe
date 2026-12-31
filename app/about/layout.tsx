@@ -5,7 +5,7 @@ const siteUrl = process.env.NEXT_PUBLIC_SITE_URL || 'https://quoteswipe.com';
 export const metadata: Metadata = {
   title: 'About Us - QuoteSwipe Features & Mission',
   description:
-    'Discover inspiration, one swipe at a time. Learn about QuoteSwipe - the free quote app with 12K+ quotes, 210+ categories, 60+ themes, custom quote creation, and multi-language support.',
+    'Discover inspiration, one swipe at a time. Learn about QuoteSwipe - the free quote app with 12K+ quotes, 210+ categories, 60+ themes, and custom quote creation.',
   keywords: [
     'about quoteswipe',
     'inspirational quotes app',

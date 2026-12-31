@@ -106,8 +106,7 @@ export default function Review() {
             <p
               className={`text-sm sm:text-base mb-5 sm:mb-6 ${theme === 'dark' ? 'text-gray-300' : 'text-gray-600'}`}
             >
-              Your review has been submitted and is pending approval. Once approved, it will be
-              visible to other users on our website.
+              Your review has been submitted and is now visible to other users on our website.
             </p>
             <div className="flex flex-col sm:flex-row gap-2 sm:gap-3 justify-center">
               <Link
@@ -311,8 +310,8 @@ export default function Review() {
               <p
                 className={`text-xs sm:text-sm ${theme === 'dark' ? 'text-yellow-200' : 'text-yellow-800'}`}
               >
-                ⭐ Your review will be published on our website after approval. Only your name and
-                review will be visible to others.
+                ⭐ Your review will be published on our website. Only your name and review will be
+                visible to others.
               </p>
             </div>
 

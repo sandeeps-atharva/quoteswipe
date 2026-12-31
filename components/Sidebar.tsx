@@ -24,14 +24,8 @@ import {
   ExternalLink,
   MessageSquare,
   Info,
-  Palette,
-  PenLine,
   Plus,
-  Globe,
-  Camera,
-  Image as ImageIcon,
 } from 'lucide-react';
-import { isQuotePublic } from '@/lib/helpers';
 import Link from 'next/link';
 import Image from 'next/image';
 import { useTheme } from '@/contexts/ThemeContext';
@@ -54,20 +48,6 @@ interface SavedQuote {
   category: string;
   category_icon?: string;
   custom_background?: string | null;
-}
-
-interface UserQuote {
-  id: string | number;
-  text: string;
-  author: string;
-  theme_id?: string;
-  font_id?: string;
-  background_id?: string;
-  category?: string;
-  category_icon?: string;
-  category_id?: string | number;
-  is_public?: boolean | number;
-  created_at?: string;
 }
 
 export type ViewMode = 'swipe' | 'feed';
@@ -101,12 +81,6 @@ interface SidebarProps {
     customBackground?: string | null
   ) => void;
   onCustomizeClick?: () => void;
-  onCreateQuoteClick?: () => void;
-  onEditQuoteClick?: (quote: UserQuote) => void;
-  onViewQuoteClick?: (quote: UserQuote) => void;
-  userQuotes?: UserQuote[];
-  onUserQuoteDelete?: (quoteId: string | number) => void;
-  onRefreshUserQuotes?: () => void;
   // Navigation to views
   onLikedClick?: () => void;
   onSkippedClick?: () => void;
@@ -137,12 +111,6 @@ export default function Sidebar({
   onSavedQuoteDelete,
   onQuoteClick,
   onCustomizeClick,
-  onCreateQuoteClick,
-  onEditQuoteClick,
-  onViewQuoteClick,
-  userQuotes = [],
-  onUserQuoteDelete,
-  onRefreshUserQuotes,
   onLikedClick,
   onSkippedClick,
   onProfileClick,
@@ -688,33 +656,6 @@ export default function Sidebar({
               </div>
             </div>
 
-            {/* Create Your Quote Button */}
-            <button
-              onClick={() => {
-                onCreateQuoteClick?.();
-                onClose();
-              }}
-              className="w-full relative overflow-hidden py-3.5 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 text-white rounded-xl font-semibold text-sm shadow-lg hover:shadow-xl hover:scale-[1.02] active:scale-[0.98] transition-all"
-            >
-              <div className="flex items-center justify-center gap-2">
-                <PenLine size={16} />
-                <span>Create Your Own Quote</span>
-              </div>
-              <div className="flex items-center justify-center gap-2 mt-1 text-[10px] text-white/80">
-                <span className="flex items-center gap-1">
-                  <Camera size={10} /> Photo
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <ImageIcon size={10} /> Upload
-                </span>
-                <span>•</span>
-                <span className="flex items-center gap-1">
-                  <Palette size={10} /> Themes
-                </span>
-              </div>
-            </button>
-
             {/* Account Actions */}
             <div className="space-y-2">
               {profileData.user.auth_provider === 'email' && (
@@ -761,12 +702,7 @@ export default function Sidebar({
           await onQuoteClick(quoteId, category, customBackground);
         } else {
           // Fallback: navigate directly using window.location
-          const idStr = String(quoteId);
-          if (idStr.startsWith('user_')) {
-            window.location.href = `/user-quote/${idStr.replace('user_', '')}`;
-          } else {
-            window.location.href = `/quote/${quoteId}`;
-          }
+          window.location.href = `/quote/${quoteId}`;
         }
       } catch (error) {
         console.error('Navigation error:', error);
@@ -782,10 +718,7 @@ export default function Sidebar({
   // Handle share quote
   const handleShareQuote = async (e: React.MouseEvent, quote: SavedQuote) => {
     e.stopPropagation(); // Prevent triggering the quote click
-    const idStr = String(quote.id);
-    const shareUrl = idStr.startsWith('user_')
-      ? `${window.location.origin}/user-quote/${idStr.replace('user_', '')}`
-      : `${window.location.origin}/quote/${quote.id}`;
+    const shareUrl = `${window.location.origin}/quote/${quote.id}`;
     const shareText = `"${quote.text}" — ${quote.author}`;
 
     if (navigator.share) {
@@ -1187,56 +1120,6 @@ export default function Sidebar({
         </div>
       )}
 
-      {/* Create Your Quote Banner - For Authenticated Users */}
-      {isAuthenticated && (
-        <div className="px-3 sm:px-4 pb-3">
-          <button
-            onClick={() => {
-              onCreateQuoteClick?.();
-              onClose();
-            }}
-            className="w-full relative overflow-hidden group rounded-xl"
-          >
-            <div className="absolute inset-0 bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 opacity-90 group-hover:opacity-100 transition-opacity rounded-xl" />
-            <div className="relative flex items-center gap-3 p-3 sm:p-4">
-              <div className="w-12 h-12 sm:w-14 sm:h-14 rounded-2xl bg-white/20 backdrop-blur-sm flex items-center justify-center shadow-lg relative">
-                <PenLine size={22} className="text-white" />
-                <div className="absolute -bottom-1 -right-1 w-6 h-6 rounded-full bg-white/30 flex items-center justify-center">
-                  <Camera size={12} className="text-white" />
-                </div>
-              </div>
-              <div className="flex-1 text-left">
-                <div className="flex items-center gap-2">
-                  <h3 className="font-bold text-white text-sm sm:text-base">Create Your Quote</h3>
-                  <span className="px-1.5 py-0.5 bg-white/20 backdrop-blur-sm rounded text-[9px] font-bold text-white uppercase">
-                    New
-                  </span>
-                </div>
-                <p className="text-white/80 text-[10px] sm:text-xs mt-0.5">
-                  Write, upload photos or take pictures as background
-                </p>
-              </div>
-              <ChevronRight
-                size={20}
-                className="text-white/60 group-hover:translate-x-1 transition-transform"
-              />
-            </div>
-            {/* Feature badges */}
-            <div className="relative flex items-center justify-center gap-2 pb-3 px-3">
-              <span className="px-2 py-1 bg-white/20 backdrop-blur-sm rounded-full text-[9px] text-white flex items-center gap-1">
-                <Camera size={10} /> Take Photo
-              </span>
-              <span className="px-2 py-1 bg-white/20 backdrop-blur-sm rounded-full text-[9px] text-white flex items-center gap-1">
-                <ImageIcon size={10} /> Upload Image
-              </span>
-              <span className="px-2 py-1 bg-white/20 backdrop-blur-sm rounded-full text-[9px] text-white flex items-center gap-1">
-                <Globe size={10} /> Share
-              </span>
-            </div>
-          </button>
-        </div>
-      )}
-
       {/* Main Content */}
       <div className="flex-1 flex flex-col min-h-0 border-t border-stone-100 dark:border-stone-800">
         {!isAuthenticated ? (
@@ -1262,7 +1145,6 @@ export default function Sidebar({
               <div className="grid grid-cols-2 gap-2 mb-4">
                 {[
                   { icon: '📚', text: 'Browse Categories', desc: '210+ topics' },
-                  { icon: '✍️', text: 'Create Quotes', desc: 'Your own style' },
                   { icon: '📷', text: 'Photo Backgrounds', desc: 'Camera & upload' },
                   { icon: '🎨', text: 'Customization', desc: '60+ themes, 75+ fonts' },
                   { icon: '💾', text: 'Save & Organize', desc: 'Build collections' },

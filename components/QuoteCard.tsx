@@ -1,10 +1,8 @@
 'use client';
 
-import { Heart, Loader2 } from 'lucide-react';
+import { Heart } from 'lucide-react';
 import { useMemo, useCallback, memo } from 'react';
 import Image from 'next/image';
-import { useTranslation } from '@/hooks/useTranslation';
-import { useLanguage } from '@/contexts/LanguageContext';
 import {
   CardTheme,
   FontStyle,
@@ -105,19 +103,7 @@ function QuoteCard({
 }: QuoteCardProps) {
   const offset = index - currentIndex;
   const isTopCard = offset === 0;
-
-  // Only translate the top card and the next card for performance
-  const shouldTranslate = offset <= 1;
-
-  // Translation hook
-  const { translatedText, isLoading: isTranslating } = useTranslation({
-    text: quote.text,
-    enabled: shouldTranslate,
-  });
-  const { isOriginal } = useLanguage();
-
-  // Use translated text for display
-  const displayText = translatedText || quote.text;
+  const displayText = quote.text;
 
   // Check if background image is active
   const hasBackgroundImage =
@@ -388,23 +374,8 @@ function QuoteCard({
               </svg>
             </div>
 
-            {/* Translation indicator */}
-            {!isOriginal && isTopCard && isTranslating && (
-              <div className="flex items-center gap-1.5 mb-3">
-                <Loader2 size={12} className="animate-spin" style={{ color: colors.authorColor }} />
-                <span className="text-[10px] font-medium" style={{ color: colors.authorColor }}>
-                  Translating...
-                </span>
-              </div>
-            )}
-
             {/* Quote text - Using CSS clamp for responsive sizing */}
-            <p
-              className={`transition-opacity duration-200 ${isTranslating ? 'opacity-40' : 'opacity-100'}`}
-              style={quoteTextStyle}
-            >
-              {displayText}
-            </p>
+            <p style={quoteTextStyle}>{displayText}</p>
           </div>
 
           {/* Author Section - Clean bottom area */}

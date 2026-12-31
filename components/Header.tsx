@@ -1,7 +1,6 @@
 'use client';
 
 import { Menu, Search, Moon, Sun, Loader2 } from 'lucide-react';
-import LanguageSelector from './LanguageSelector';
 import { Category } from '@/types/quotes';
 
 interface HeaderProps {
@@ -66,13 +65,6 @@ export default function Header({
             <Moon size={16} className="text-stone-600 dark:text-stone-400" />
           )}
         </button>
-
-        {/* Language - Hidden on mobile, shown on desktop - Only show when logged in */}
-        {isAuthenticated && (
-          <div className="hidden sm:block">
-            <LanguageSelector compact />
-          </div>
-        )}
       </div>
 
       {/* Center - Categories (mobile only) */}
@@ -86,9 +78,9 @@ export default function Header({
         />
       </div>
 
-      {/* Right Group - Theme & Language on mobile, Categories on desktop */}
+      {/* Right Group - Theme on mobile, Categories on desktop */}
       <div className="flex items-center gap-1 sm:gap-2">
-        {/* Mobile only - Theme & Language */}
+        {/* Mobile only - Theme */}
         <button
           onClick={toggleTheme}
           className={`sm:hidden w-8 h-8 rounded-full flex items-center justify-center active:scale-95 transition-all ${
@@ -104,13 +96,6 @@ export default function Header({
             <Moon size={14} className="text-stone-600 dark:text-stone-400" />
           )}
         </button>
-
-        {/* Language - Mobile - Only show when logged in */}
-        {isAuthenticated && (
-          <div className="sm:hidden">
-            <LanguageSelector compact />
-          </div>
-        )}
 
         {/* Desktop only - Categories */}
         <div className="hidden sm:block">

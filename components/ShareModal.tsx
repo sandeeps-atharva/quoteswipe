@@ -15,7 +15,6 @@ import {
   MoveVertical,
   ChevronUp,
   ChevronDown,
-  Lock,
   Smartphone,
   Square,
   RectangleVertical,
@@ -43,7 +42,6 @@ import {
   Underline,
 } from 'lucide-react';
 import { toPng } from 'html-to-image';
-import { isQuotePublic } from '@/lib/helpers';
 import Image from 'next/image';
 import {
   CardTheme,
@@ -54,7 +52,6 @@ import {
   BACKGROUND_IMAGES,
   FONT_STYLES,
 } from '@/lib/constants';
-import QuoteReelModal from './QuoteReelModal';
 
 // ============================================================================
 // Types & Interfaces
@@ -82,8 +79,6 @@ interface QuoteData {
   category_icon?: string;
   likes_count?: number;
   dislikes_count?: number;
-  isUserQuote?: boolean;
-  is_public?: number | boolean;
   custom_background?: string;
 }
 
@@ -1979,23 +1974,6 @@ function CopyLinkSection({ url, copied, onCopy }: CopyLinkSectionProps) {
 }
 
 // ============================================================================
-// Private Quote Notice Component
-// ============================================================================
-
-function PrivateQuoteNotice() {
-  return (
-    <div className="mb-4 sm:mb-5 p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200 dark:border-amber-800/50">
-      <div className="flex items-center gap-2">
-        <Lock size={16} className="text-amber-600 dark:text-amber-400" />
-        <span className="text-xs sm:text-sm font-medium text-amber-700 dark:text-amber-300">
-          Private quote - no shareable link
-        </span>
-      </div>
-    </div>
-  );
-}
-
-// ============================================================================
 // Caption Section Component (Hashtags & Description)
 // ============================================================================
 
@@ -2079,34 +2057,6 @@ interface ShareOptionsGridProps {
   onInstagram: () => void;
   onWhatsApp: () => void;
   onPinterest: () => void;
-  onCreateReel: () => void;
-}
-
-// Film icon for Reel
-function FilmIcon({ className }: { className?: string }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      width="18"
-      height="18"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="2"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={className}
-    >
-      <rect width="18" height="18" x="3" y="3" rx="2" />
-      <path d="M7 3v18" />
-      <path d="M3 7.5h4" />
-      <path d="M3 12h18" />
-      <path d="M3 16.5h4" />
-      <path d="M17 3v18" />
-      <path d="M17 7.5h4" />
-      <path d="M17 16.5h4" />
-    </svg>
-  );
 }
 
 function ShareOptionsGrid({
@@ -2115,10 +2065,9 @@ function ShareOptionsGrid({
   onInstagram,
   onWhatsApp,
   onPinterest,
-  onCreateReel,
 }: ShareOptionsGridProps) {
   return (
-    <div className="grid grid-cols-5 gap-2 sm:gap-3">
+    <div className="grid grid-cols-4 gap-2 sm:gap-3">
       <ShareButton
         onClick={onDownload}
         disabled={isGenerating}
@@ -2163,16 +2112,6 @@ function ShareOptionsGrid({
         shadowColor="shadow-red-500/20 group-hover:shadow-red-500/40"
         icon={<PinterestIcon className="sm:w-6 sm:h-6 text-white" />}
         label="Pinterest"
-      />
-
-      <ShareButton
-        onClick={onCreateReel}
-        disabled={isGenerating}
-        gradient="bg-gradient-to-br from-violet-50 to-purple-50 dark:from-violet-950/50 dark:to-purple-950/50"
-        iconBg="bg-gradient-to-br from-violet-500 via-purple-500 to-fuchsia-500"
-        shadowColor="shadow-violet-500/20 group-hover:shadow-violet-500/40"
-        icon={<FilmIcon className="sm:w-6 sm:h-6 text-white" />}
-        label="Reel"
       />
     </div>
   );
@@ -2230,8 +2169,6 @@ export default function ShareModal({
   const [containerWidth, setContainerWidth] = useState(100);
   const [showContainerSizeControl, setShowContainerSizeControl] = useState(false);
 
-  // Reel modal state
-  const [showReelModal, setShowReelModal] = useState(false);
   const [showTextFormatControl, setShowTextFormatControl] = useState(false);
 
   // Edited quote text (with line breaks)
@@ -2296,10 +2233,6 @@ export default function ShareModal({
     [quote, editedQuoteText]
   );
 
-  // Derived state
-  const isUserQuote = quote.isUserQuote || String(quote.id).startsWith('user_');
-  const isPublicQuote = !isUserQuote || isQuotePublic(quote.is_public);
-
   // Calculate auto font size based on text length and format (for display in control)
   const autoFontSize = useMemo(() => {
     const textLength = quote.text.length;
@@ -2320,22 +2253,19 @@ export default function ShareModal({
   // Generate quote URL
   const getQuoteUrl = useCallback(() => {
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
-    if (isUserQuote) {
-      return `${baseUrl}/user-quote/${String(quote.id).replace('user_', '')}`;
-    }
     return `${baseUrl}/quote/${quote.id}`;
-  }, [isUserQuote, quote.id]);
+  }, [quote.id]);
 
   // Generate quote text for sharing
   const getShareText = useCallback(
     (includeUrl = false) => {
       const text = quote.author ? `"${quote.text}" — ${quote.author}` : `"${quote.text}"`;
-      if (includeUrl && isPublicQuote) {
+      if (includeUrl) {
         return `${text}\n\n${getQuoteUrl()}`;
       }
       return text;
     },
-    [quote.text, quote.author, isPublicQuote, getQuoteUrl]
+    [quote.text, quote.author, getQuoteUrl]
   );
 
   // Reset state on modal open
@@ -2510,9 +2440,9 @@ export default function ShareModal({
   // Share to WhatsApp
   const handleWhatsAppShare = useCallback(async () => {
     await handleDownload();
-    const text = getShareText(isPublicQuote);
+    const text = getShareText(true);
     window.open(`https://wa.me/?text=${encodeURIComponent(text)}`, '_blank');
-  }, [handleDownload, getShareText, isPublicQuote]);
+  }, [handleDownload, getShareText]);
 
   // Share to Pinterest
   const handlePinterestShare = useCallback(async () => {
@@ -2520,14 +2450,10 @@ export default function ShareModal({
     if (!imageUrl) return;
 
     const description = getShareText(false);
-    const shareUrl = isPublicQuote
-      ? getQuoteUrl()
-      : typeof window !== 'undefined'
-        ? window.location.origin
-        : '';
+    const shareUrl = getQuoteUrl();
     const url = `https://pinterest.com/pin/create/button/?url=${encodeURIComponent(shareUrl)}&media=${encodeURIComponent(imageUrl)}&description=${encodeURIComponent(description)}`;
     window.open(url, '_blank', 'width=750,height=600');
-  }, [generateImage, getShareText, isPublicQuote, getQuoteUrl]);
+  }, [generateImage, getShareText, getQuoteUrl]);
 
   // Generic share (Web Share API)
   const handleGenericShare = useCallback(async () => {
@@ -2536,7 +2462,7 @@ export default function ShareModal({
     setIsGenerating(false);
 
     const shareText = getShareText(false);
-    const shareUrl = isPublicQuote ? getQuoteUrl() : '';
+    const shareUrl = getQuoteUrl();
 
     if (navigator.share && imageUrl) {
       try {
@@ -2552,19 +2478,17 @@ export default function ShareModal({
         await navigator.share({
           title: 'Quote',
           text: shareText,
-          ...(isPublicQuote && { url: shareUrl }),
+          url: shareUrl,
         });
       } catch {
-        const textToCopy = isPublicQuote ? shareUrl : shareText;
-        await copyToClipboard(textToCopy);
-        alert(isPublicQuote ? 'Link copied to clipboard!' : 'Quote copied to clipboard!');
+        await copyToClipboard(shareUrl);
+        alert('Link copied to clipboard!');
       }
     } else {
-      const textToCopy = isPublicQuote ? shareUrl : shareText;
-      await copyToClipboard(textToCopy);
-      alert(isPublicQuote ? 'Link copied to clipboard!' : 'Quote copied to clipboard!');
+      await copyToClipboard(shareUrl);
+      alert('Link copied to clipboard!');
     }
-  }, [generateImage, getShareText, isPublicQuote, getQuoteUrl, getFilename, copyToClipboard]);
+  }, [generateImage, getShareText, getQuoteUrl, getFilename, copyToClipboard]);
 
   if (!isOpen) return null;
 
@@ -3067,12 +2991,8 @@ export default function ShareModal({
           {/* Caption & Hashtags Section */}
           <CaptionSection quote={quote} copied={captionCopied} onCopy={handleCopyCaption} />
 
-          {/* Copy Link / Private Notice */}
-          {isPublicQuote ? (
-            <CopyLinkSection url={getQuoteUrl()} copied={linkCopied} onCopy={handleCopyLink} />
-          ) : (
-            <PrivateQuoteNotice />
-          )}
+          {/* Copy Link */}
+          <CopyLinkSection url={getQuoteUrl()} copied={linkCopied} onCopy={handleCopyLink} />
 
           {/* Share Options Grid */}
           <ShareOptionsGrid
@@ -3081,7 +3001,6 @@ export default function ShareModal({
             onInstagram={handleInstagramShare}
             onWhatsApp={handleWhatsAppShare}
             onPinterest={handlePinterestShare}
-            onCreateReel={() => setShowReelModal(true)}
           />
 
           {/* More Options */}
@@ -3097,18 +3016,6 @@ export default function ShareModal({
           </button>
         </div>
       </div>
-
-      {/* Quote Reel Modal */}
-      <QuoteReelModal
-        isOpen={showReelModal}
-        onClose={() => setShowReelModal(false)}
-        quote={{
-          id: quote.id,
-          text: quote.text,
-          author: quote.author,
-          category: quote.category,
-        }}
-      />
     </div>
   );
 }

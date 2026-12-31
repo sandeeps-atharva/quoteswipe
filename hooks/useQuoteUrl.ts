@@ -6,12 +6,9 @@ import { getFromCache, setToCache } from '@/lib/cache-utils';
 
 // Regex patterns for URL matching
 const QUOTE_PATH_REGEX = /^\/quote\/([a-zA-Z0-9_-]+)$/;
-const USER_QUOTE_PATH_REGEX = /^\/user-quote\/([a-zA-Z0-9_-]+)$/;
 
 interface UrlState {
   quoteId: string | null;
-  userQuoteId: string | null;
-  isUserQuote: boolean;
 }
 
 interface UseQuoteUrlOptions {
@@ -43,38 +40,24 @@ export function useQuoteUrl({
   const isInitialLoad = useRef(true);
 
   /**
-   * Parse the current URL and extract quote/user quote ID
+   * Parse the current URL and extract quote ID
    */
   const parseCurrentUrl = useCallback((): UrlState => {
     const pathname = window.location.pathname;
     const urlParams = new URLSearchParams(window.location.search);
 
-    // Check path-based URLs
     const pathMatch = pathname.match(QUOTE_PATH_REGEX);
-    const userQuotePathMatch = pathname.match(USER_QUOTE_PATH_REGEX);
-
-    // Check query param URLs (backward compatibility)
     const quoteIdParam = urlParams.get('quote');
-    const userQuoteIdParam = urlParams.get('user_quote');
-
     const quoteId = pathMatch?.[1] || quoteIdParam;
-    const userQuoteId = userQuotePathMatch?.[1] || userQuoteIdParam;
 
-    return {
-      quoteId,
-      userQuoteId,
-      isUserQuote: !!(userQuotePathMatch || userQuoteIdParam),
-    };
+    return { quoteId };
   }, []);
 
   /**
    * Get the URL path for a quote
    */
   const getQuotePath = useCallback((id: string | number): string => {
-    const idStr = String(id);
-    return idStr.startsWith('user_')
-      ? `/user-quote/${idStr.replace('user_', '')}`
-      : `/quote/${idStr}`;
+    return `/quote/${id}`;
   }, []);
 
   /**
@@ -83,12 +66,8 @@ export function useQuoteUrl({
   const updateUrlForQuote = useCallback(
     (quote: Quote, index: number, useReplace = false) => {
       const quoteId = quote.id;
-      const isUserQuote = String(quoteId).startsWith('user_');
       const newPath = getQuotePath(quoteId);
-
-      const state = isUserQuote
-        ? { userQuoteId: String(quoteId).replace('user_', ''), index }
-        : { quoteId, index };
+      const state = { quoteId, index };
 
       if (useReplace) {
         window.history.replaceState(state, '', newPath);
@@ -114,17 +93,14 @@ export function useQuoteUrl({
 
   // Initialize URL state on first load
   useEffect(() => {
-    const { quoteId, userQuoteId } = parseCurrentUrl();
+    const { quoteId } = parseCurrentUrl();
 
     // Convert query params to path format
     if (quoteId && !window.location.pathname.match(QUOTE_PATH_REGEX)) {
       window.history.replaceState({ quoteId }, '', `/quote/${quoteId}`);
     }
-    if (userQuoteId && !window.location.pathname.match(USER_QUOTE_PATH_REGEX)) {
-      window.history.replaceState({ userQuoteId }, '', `/user-quote/${userQuoteId}`);
-    }
 
-    if (quoteId || userQuoteId) {
+    if (quoteId) {
       isInitialLoad.current = true;
       isRestoringFromUrl.current = true;
     }
@@ -134,16 +110,10 @@ export function useQuoteUrl({
   useEffect(() => {
     if (!isAppReady || quotes.length === 0) return;
 
-    const { quoteId, userQuoteId, isUserQuote } = parseCurrentUrl();
+    const { quoteId } = parseCurrentUrl();
 
-    if ((quoteId || userQuoteId) && isRestoringFromUrl.current) {
-      let quoteIndex = -1;
-
-      if (isUserQuote && userQuoteId) {
-        quoteIndex = quotes.findIndex((q) => String(q.id) === `user_${userQuoteId}`);
-      } else if (quoteId) {
-        quoteIndex = quotes.findIndex((q) => String(q.id) === String(quoteId));
-      }
+    if (quoteId && isRestoringFromUrl.current) {
+      const quoteIndex = quotes.findIndex((q) => String(q.id) === String(quoteId));
 
       if (quoteIndex !== -1 && currentIndex !== quoteIndex) {
         onIndexChange(quoteIndex);
@@ -157,7 +127,7 @@ export function useQuoteUrl({
 
       isRestoringFromUrl.current = false;
       isInitialLoad.current = false;
-    } else if (!quoteId && !userQuoteId && isInitialLoad.current) {
+    } else if (!quoteId && isInitialLoad.current) {
       // No quote ID in URL, update URL with current quote
       if (quotes[currentIndex]) {
         updateUrlForQuote(quotes[currentIndex], currentIndex, true);
@@ -192,7 +162,7 @@ export function useQuoteUrl({
     if (!isAppReady) return;
     setToCache('currentQuoteIndex', currentIndex);
     const path = window.location.pathname;
-    if (path !== '/' && (path.includes('/quote/') || path.includes('/user-quote/'))) {
+    if (path !== '/' && path.includes('/quote/')) {
       setToCache('currentQuotePath', path);
     }
   }, [currentIndex, isAppReady]);
