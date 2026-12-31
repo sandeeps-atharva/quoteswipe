@@ -4,6 +4,7 @@ import { useState, useEffect, useCallback, useRef } from 'react';
 import { Upload, Camera, X, Check, Loader2, ImageIcon, Trash2, Images } from 'lucide-react';
 import toast from 'react-hot-toast';
 import { useBackgroundsSafe, UserBackground } from '@/contexts/BackgroundsContext';
+import { backgroundsApi } from '@/services/api';
 
 // Re-export the type for consumers
 export type { UserBackground };
@@ -159,7 +160,7 @@ export default function ImageUploader({
 
     setLocalLoading(true);
     try {
-      const response = await fetch('/api/user/upload-background', {
+      const response = await backgroundsApi.list({
         cache: 'no-store',
         headers: {
           'Cache-Control': 'no-cache, no-store, must-revalidate',
@@ -225,10 +226,7 @@ export default function ImageUploader({
       const formData = new FormData();
       formData.append('image', compressedFile);
 
-      const response = await fetch('/api/user/upload-background', {
-        method: 'POST',
-        body: formData,
-      });
+      const response = await backgroundsApi.upload(formData);
 
       if (response.ok) {
         const data = await response.json();
@@ -393,11 +391,7 @@ export default function ImageUploader({
     async (backgroundId: string, bgUrl: string) => {
       setDeletingImageId(backgroundId);
       try {
-        const response = await fetch('/api/user/upload-background', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ backgroundId }),
-        });
+        const response = await backgroundsApi.remove(backgroundId);
 
         if (response.ok) {
           // Update context or local state
@@ -657,10 +651,7 @@ export function useImageUploader() {
         const formData = new FormData();
         formData.append('image', compressedFile);
 
-        const response = await fetch('/api/user/upload-background', {
-          method: 'POST',
-          body: formData,
-        });
+        const response = await backgroundsApi.upload(formData);
 
         if (response.ok) {
           const data = await response.json();
@@ -687,11 +678,7 @@ export function useImageUploader() {
   const deleteImage = useCallback(
     async (backgroundId: string): Promise<boolean> => {
       try {
-        const response = await fetch('/api/user/upload-background', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ backgroundId }),
-        });
+        const response = await backgroundsApi.remove(backgroundId);
 
         if (response.ok) {
           backgroundsContext?.removeBackground(backgroundId);

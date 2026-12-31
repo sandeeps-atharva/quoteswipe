@@ -9,6 +9,7 @@ import React, {
   ReactNode,
 } from 'react';
 import { apiCache, CACHE_KEYS, CACHE_TTL, clearCacheOnLogout } from '@/lib/api-cache';
+import { authApi, profileApi } from '@/services/api';
 
 // Types
 interface User {
@@ -60,7 +61,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       const userData = await apiCache.getOrFetch<User | null>(
         CACHE_KEYS.USER,
         async () => {
-          const response = await fetch('/api/auth/me');
+          const response = await authApi.me();
           if (!response.ok) return null;
           const data = await response.json();
           return data.user || null;
@@ -88,7 +89,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
       const profileData = await apiCache.getOrFetch<UserProfile | null>(
         CACHE_KEYS.USER_PROFILE,
         async () => {
-          const response = await fetch('/api/user/profile');
+          const response = await profileApi.get();
           if (!response.ok) return null;
           const data = await response.json();
           return data.user || null;
@@ -106,11 +107,7 @@ export function UserProvider({ children }: { children: ReactNode }) {
 
   const updateProfile = useCallback(
     async (data: Partial<UserProfile>) => {
-      const response = await fetch('/api/user/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(data),
-      });
+      const response = await profileApi.update(data as Record<string, unknown>);
 
       if (response.ok) {
         // Invalidate and refetch

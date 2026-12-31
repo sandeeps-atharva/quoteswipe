@@ -6,6 +6,7 @@ import Slider from 'react-slick';
 import 'slick-carousel/slick/slick.css';
 import 'slick-carousel/slick/slick-theme.css';
 import { apiCache, CACHE_KEYS, CACHE_TTL } from '@/lib/api-cache';
+import { reviewsApi, statsApi } from '@/services/api';
 
 interface Review {
   id: number;
@@ -52,7 +53,7 @@ export default function Testimonials() {
       const data = await apiCache.getOrFetch<{ reviews: Review[] }>(
         CACHE_KEYS.REVIEWS,
         async () => {
-          const response = await fetch('/api/reviews');
+          const response = await reviewsApi.list();
           if (!response.ok) return { reviews: [] };
           return await response.json();
         },
@@ -73,7 +74,7 @@ export default function Testimonials() {
       }>(
         CACHE_KEYS.STATS,
         async () => {
-          const response = await fetch('/api/stats');
+          const response = await statsApi.get();
           if (!response.ok) return { stats: { users: '5K+', avgRating: '4.9', saved: '50K+' } };
           return await response.json();
         },

@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { apiCache, CACHE_KEYS, CACHE_TTL } from '@/lib/api-cache';
+import { reviewsApi, statsApi } from '@/services/api';
 
 // Types
 interface Stats {
@@ -50,7 +51,7 @@ export function useStats(): UseStatsReturn {
       const data = await apiCache.getOrFetch<Stats | null>(
         CACHE_KEYS.STATS,
         async () => {
-          const response = await fetch('/api/stats');
+          const response = await statsApi.get();
           if (!response.ok) return null;
           return await response.json();
         },
@@ -75,7 +76,7 @@ export function useStats(): UseStatsReturn {
       const data = await apiCache.getOrFetch<Review[]>(
         CACHE_KEYS.REVIEWS,
         async () => {
-          const response = await fetch('/api/reviews');
+          const response = await reviewsApi.list();
           if (!response.ok) return [];
           const json = await response.json();
           return json.reviews || [];

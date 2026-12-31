@@ -25,7 +25,6 @@ export default function robots(): MetadataRoute.Robots {
         ],
         disallow: [
           '/api/',
-          '/reset-password',
           '/_next/',
           '/private/',
           '/*.json$',
@@ -36,7 +35,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: 'Googlebot',
         allow: '/',
-        disallow: ['/api/', '/reset-password'],
+        disallow: ['/api/'],
       },
       // Google Image bot - allow images
       {
@@ -47,7 +46,7 @@ export default function robots(): MetadataRoute.Robots {
       {
         userAgent: 'Bingbot',
         allow: '/',
-        disallow: ['/api/', '/reset-password'],
+        disallow: ['/api/'],
         crawlDelay: 1,
       },
       // DuckDuckGo

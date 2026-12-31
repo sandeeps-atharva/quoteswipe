@@ -43,6 +43,16 @@ import {
   CACHE_PREFIX,
 } from '@/lib/cache-utils';
 import { createCustomBg, resolveBackground } from '@/hooks/useCardStyle';
+import {
+  authApi,
+  categoriesApi,
+  dislikesApi,
+  initialDataApi,
+  likesApi,
+  preferencesApi,
+  quotesApi,
+  savedApi,
+} from '@/services/api';
 
 // Lazy load modals for better initial bundle size
 const AuthModal = lazy(() => import('./AuthModal'));
@@ -256,7 +266,7 @@ export default function SwipeQuotes() {
         );
         if (quotes.length > 0 && hasCachedBackground) {
           // Just verify auth status quickly
-          const authResponse = await fetch('/api/auth/me');
+          const authResponse = await authApi.me();
           if (authResponse.ok) {
             const data = await authResponse.json();
             setIsAuthenticated(true);
@@ -272,9 +282,7 @@ export default function SwipeQuotes() {
         // OPTIMIZED: Single API call replaces 7+ separate calls!
         // This reduces initial load time from 2-4s to 0.5-1s
         // ====================================================================
-        const initialDataResponse = await fetch('/api/initial-data?limit=20', {
-          credentials: 'include',
-        });
+        const initialDataResponse = await initialDataApi.get({ limit: 20 });
 
         if (initialDataResponse.ok) {
           const data = await initialDataResponse.json();
@@ -363,9 +371,9 @@ export default function SwipeQuotes() {
             // Fetch additional user data in background (likes, saves)
             // This runs AFTER the app is ready, so it doesn't block initial render
             Promise.all([
-              fetch('/api/user/likes', { credentials: 'include' }),
-              fetch('/api/user/dislikes', { credentials: 'include' }),
-              fetch('/api/user/saved', { credentials: 'include' }),
+              likesApi.list(),
+              dislikesApi.list(),
+              savedApi.list(),
             ])
               .then(async ([likesRes, dislikesRes, savedRes]) => {
                 if (likesRes.ok) {
@@ -417,8 +425,8 @@ export default function SwipeQuotes() {
           // Fallback to old method if new endpoint fails
           console.warn('[App] initial-data failed, falling back to legacy init');
           const [authResponse, categoriesResponse] = await Promise.all([
-            fetch('/api/auth/me'),
-            fetch('/api/categories', { credentials: 'include' }),
+            authApi.me(),
+            categoriesApi.list(),
           ]);
 
           if (authResponse.ok) {
@@ -593,9 +601,9 @@ export default function SwipeQuotes() {
   const fetchUserData = async () => {
     try {
       const [likesRes, dislikesRes, savedRes] = await Promise.all([
-        fetch('/api/user/likes'),
-        fetch('/api/user/dislikes'),
-        fetch('/api/user/saved'),
+        likesApi.list(),
+        dislikesApi.list(),
+        savedApi.list(),
       ]);
 
       if (likesRes.ok) {
@@ -638,7 +646,7 @@ export default function SwipeQuotes() {
   const fetchAllPreferences = async () => {
     try {
       isLoadingPreferences.current = true;
-      const response = await fetch('/api/user/all-preferences', { credentials: 'include' });
+      const response = await preferencesApi.get();
 
       if (response.ok) {
         const data = await response.json();
@@ -676,15 +684,10 @@ export default function SwipeQuotes() {
     bgToSave?: BackgroundImage
   ) => {
     try {
-      const response = await fetch('/api/user/all-preferences', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({
-          themeId: themeToSave?.id || cardTheme.id,
-          fontId: fontToSave?.id || fontStyle.id,
-          backgroundId: bgToSave?.id || backgroundImage.id,
-        }),
+      const response = await preferencesApi.save({
+        themeId: themeToSave?.id || cardTheme.id,
+        fontId: fontToSave?.id || fontStyle.id,
+        backgroundId: bgToSave?.id || backgroundImage.id,
       });
       if (!response.ok) throw new Error('Failed to save card style');
     } catch (error) {
@@ -714,12 +717,7 @@ export default function SwipeQuotes() {
         body.markOnboardingComplete = markOnboardingComplete;
       if (viewMode !== undefined) body.viewMode = viewMode;
 
-      await fetch('/api/user/all-preferences', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify(body),
-      });
+      await preferencesApi.save(body);
     } catch (error) {
       console.error('Save user preferences error:', error);
     }
@@ -758,17 +756,17 @@ export default function SwipeQuotes() {
 
       // Build cache key and URL with pagination
       let categoriesKey = 'all';
-      let baseUrl = '/api/quotes';
 
       if (selectedCategories.length > 0) {
         categoriesKey = selectedCategories.sort().join(',');
-        baseUrl = `/api/quotes?categories=${encodeURIComponent(categoriesKey)}`;
       }
       // If no categories selected, fetch from ALL categories (no filter)
 
-      // Add pagination parameters
-      const separator = baseUrl.includes('?') ? '&' : '?';
-      const url = `${baseUrl}${separator}limit=${QUOTES_PAGE_SIZE}&offset=0`;
+      const quotesParams = {
+        ...(categoriesKey !== 'all' ? { categories: categoriesKey } : {}),
+        limit: QUOTES_PAGE_SIZE,
+        offset: 0,
+      };
       const cacheKey = `quotes_${categoriesKey}_${isAuthenticated ? 'auth' : 'guest'}_page0`;
 
       // Helper to set quotes and optionally preserve current position
@@ -812,7 +810,7 @@ export default function SwipeQuotes() {
         setIsLoadingQuotes(false);
 
         // Fetch fresh data in background (stale-while-revalidate pattern)
-        fetch(url, { signal: fetchAbortController.current?.signal })
+        quotesApi.list(quotesParams, { signal: fetchAbortController.current?.signal })
           .then(async (response) => {
             if (response.ok) {
               const data = await response.json();
@@ -841,7 +839,9 @@ export default function SwipeQuotes() {
       }
 
       // No cache - fetch from server with pagination
-      const response = await fetch(url, { signal: fetchAbortController.current.signal });
+      const response = await quotesApi.list(quotesParams, {
+        signal: fetchAbortController.current.signal,
+      });
       if (response.ok) {
         const data = await response.json();
         let quotesData = data.quotes || [];
@@ -887,20 +887,19 @@ export default function SwipeQuotes() {
     isFetchingMore.current = true;
 
     try {
-      // Build URL with current offset
+      // Build query with current offset
       let categoriesKey = 'all';
-      let baseUrl = '/api/quotes';
 
       if (selectedCategories.length > 0) {
         categoriesKey = selectedCategories.sort().join(',');
-        baseUrl = `/api/quotes?categories=${encodeURIComponent(categoriesKey)}`;
       }
       // If no categories selected, fetch from ALL categories (no filter)
 
-      const separator = baseUrl.includes('?') ? '&' : '?';
-      const url = `${baseUrl}${separator}limit=${QUOTES_PAGE_SIZE}&offset=${quotesOffset}`;
-
-      const response = await fetch(url);
+      const response = await quotesApi.list({
+        ...(categoriesKey !== 'all' ? { categories: categoriesKey } : {}),
+        limit: QUOTES_PAGE_SIZE,
+        offset: quotesOffset,
+      });
       if (response.ok) {
         const data = await response.json();
         const newQuotes = data.quotes || [];
@@ -996,7 +995,7 @@ export default function SwipeQuotes() {
         setTotalCategories(cachedData.totalCategories);
 
         // Fetch fresh data in background
-        fetch('/api/categories', { credentials: 'include' })
+        categoriesApi.list()
           .then(async (response) => {
             if (response.ok) {
               const data = await response.json();
@@ -1017,9 +1016,7 @@ export default function SwipeQuotes() {
       }
 
       // No cache - fetch from server
-      const response = await fetch('/api/categories', {
-        credentials: 'include',
-      });
+      const response = await categoriesApi.list();
       if (response.ok) {
         const data = await response.json();
         const freshData = {
@@ -1035,141 +1032,11 @@ export default function SwipeQuotes() {
     }
   };
 
-  const handleLogin = async (email: string, password: string) => {
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Login failed');
-    }
-
-    // Set flag to preserve current quote during login transition
-    isLoggingIn.current = true;
-
-    // ✅ Update state and close modal IMMEDIATELY
-    setIsAuthenticated(true);
-    setUser(data.user);
-    setShowAuthModal(false);
-    setSwipeCount(0);
-    setAuthenticatedSwipeCount(0);
-
-    // ✅ Show toast IMMEDIATELY (after modal closes)
-    toast.success(`Welcome back, ${data.user.name}! 👋`);
-
-    // Clear guest category cache
-    try {
-      sessionStorage.removeItem(CACHE_PREFIX + 'categories_guest');
-    } catch {}
-
-    // ✅ Show syncing indicator while fetching user data
-    setIsLoadingUserData(true);
-
-    // ✅ Fetch data in BACKGROUND (non-blocking) - don't await
-    // Also prefetch user's custom backgrounds for instant customization
-    Promise.all([
-      fetchUserData(),
-      fetchCategories(),
-      fetchAllPreferences(),
-      backgroundsContext?.ensureLoaded(), // Prefetch custom backgrounds
-    ])
-      .then(() => {
-        // ✅ Hide syncing indicator when data is loaded
-        setIsLoadingUserData(false);
-
-        // Check if user needs onboarding after data is loaded
-        if (data.onboarding_complete === false) {
-          fetch('/api/categories?onboarding=true')
-            .then((res) => (res.ok ? res.json() : null))
-            .then((onboardingData) => {
-              if (onboardingData?.categories) {
-                setAllCategoriesForOnboarding(onboardingData.categories);
-                setShowOnboarding(true);
-              }
-            })
-            .catch(() => {});
-        }
-      })
-      .catch((error) => {
-        console.error(error);
-        setIsLoadingUserData(false); // Hide on error too
-      });
-  };
-
-  const handleRegister = async (name: string, email: string, password: string) => {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password }),
-    });
-
-    const data = await response.json();
-
-    if (!response.ok) {
-      throw new Error(data.error || 'Registration failed');
-    }
-
-    // Set flag to preserve current quote during registration transition
-    isLoggingIn.current = true;
-
-    // ✅ Update state and close modal IMMEDIATELY
-    setIsAuthenticated(true);
-    setUser(data.user);
-    setShowAuthModal(false);
-    setSwipeCount(0);
-    setAuthenticatedSwipeCount(0);
-
-    // ✅ Show toast IMMEDIATELY (after modal closes)
-    toast.success(`Welcome to QuoteSwipe, ${data.user.name}! 🎉`);
-
-    // Clear guest category cache
-    try {
-      sessionStorage.removeItem(CACHE_PREFIX + 'categories_guest');
-    } catch {}
-
-    // ✅ Show syncing indicator while fetching user data
-    setIsLoadingUserData(true);
-
-    // ✅ Fetch data in BACKGROUND (non-blocking) - don't await
-    // Also prefetch user's custom backgrounds for instant customization
-    Promise.all([
-      fetchUserData(),
-      fetchCategories(),
-      backgroundsContext?.ensureLoaded(), // Prefetch custom backgrounds
-    ])
-      .then(() => {
-        isLoadingPreferences.current = false;
-        isLoggingIn.current = false;
-        setIsLoadingUserData(false); // ✅ Hide syncing indicator
-
-        // Show onboarding for new users
-        if (data.onboarding_complete === false) {
-          fetch('/api/categories?onboarding=true')
-            .then((res) => (res.ok ? res.json() : null))
-            .then((onboardingData) => {
-              if (onboardingData?.categories) {
-                setAllCategoriesForOnboarding(onboardingData.categories);
-                setShowOnboarding(true);
-              }
-            })
-            .catch(() => {});
-        }
-      })
-      .catch((error) => {
-        console.error(error);
-        setIsLoadingUserData(false); // Hide on error too
-      });
-  };
-
   const handleLogout = async () => {
     setIsLoggingOut(true);
 
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await authApi.logout();
 
       // ✅ Show toast IMMEDIATELY after successful logout
       toast.success('You have been logged out. See you soon! 👋');
@@ -1199,7 +1066,7 @@ export default function SwipeQuotes() {
 
       // ✅ Fetch guest data in BACKGROUND (non-blocking)
       // Using .then() instead of await so it doesn't block
-      fetch('/api/categories', { credentials: 'include' })
+      categoriesApi.list()
         .then(async (response) => {
           if (response.ok) {
             const data = await response.json();
@@ -1213,7 +1080,7 @@ export default function SwipeQuotes() {
             });
 
             // Fetch quotes from all categories
-            const quotesResponse = await fetch('/api/quotes');
+            const quotesResponse = await quotesApi.list();
             if (quotesResponse.ok) {
               const quotesData = await quotesResponse.json();
               setQuotes(quotesData.quotes || []);
@@ -1323,14 +1190,7 @@ export default function SwipeQuotes() {
 
         // API call in background (fire and forget)
         if (isAuthenticated) {
-          fetch('/api/user/likes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              quoteId: currentQuote.id,
-              customBackground: displayedBgUrl,
-            }),
-          }).catch((error) => {
+          likesApi.add(currentQuote.id, displayedBgUrl).catch((error) => {
             console.error('Like quote error:', error);
             // Silently fail - UI already updated
           });
@@ -1358,14 +1218,7 @@ export default function SwipeQuotes() {
 
         // API call in background (fire and forget)
         if (isAuthenticated) {
-          fetch('/api/user/dislikes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              quoteId: currentQuote.id,
-              customBackground: displayedBgUrl,
-            }),
-          }).catch((error) => {
+          dislikesApi.add(currentQuote.id, displayedBgUrl).catch((error) => {
             console.error('Dislike quote error:', error);
             // Silently fail - UI already updated
           });
@@ -1490,11 +1343,7 @@ export default function SwipeQuotes() {
 
       // Remove like from database (fire and forget - don't block UI)
       if (isAuthenticated) {
-        fetch('/api/user/likes', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ quoteId: previousQuote.id }),
-        }).catch((error) => {
+        likesApi.remove(previousQuote.id).catch((error) => {
           console.error('Error removing like:', error);
           // Silently fail - UI already updated
         });
@@ -1514,11 +1363,7 @@ export default function SwipeQuotes() {
 
       // Remove dislike from database (fire and forget - don't block UI)
       if (isAuthenticated) {
-        fetch('/api/user/dislikes', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ quoteId: previousQuote.id }),
-        }).catch((error) => {
+        dislikesApi.remove(previousQuote.id).catch((error) => {
           console.error('Error removing dislike:', error);
           // Silently fail - UI already updated
         });
@@ -1627,14 +1472,7 @@ export default function SwipeQuotes() {
 
       // API call in background (fire and forget)
       if (isAuthenticated) {
-        fetch('/api/user/saved', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            quoteId: quoteToSave.id,
-            customBackground: customBackground,
-          }),
-        }).catch((error) => {
+        savedApi.add(quoteToSave.id, customBackground).catch((error) => {
           console.error('Save quote error:', error);
           // Silently fail - UI already updated
         });
@@ -1891,14 +1729,7 @@ export default function SwipeQuotes() {
 
         // API call
         if (isAuthenticated) {
-          fetch('/api/user/likes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              quoteId: quote.id,
-              customBackground: displayedBgUrl,
-            }),
-          }).catch(console.error);
+          likesApi.add(quote.id, displayedBgUrl).catch(console.error);
         }
 
         toast.success('Liked! ❤️', { duration: 1500 });
@@ -1932,14 +1763,7 @@ export default function SwipeQuotes() {
 
         // API call
         if (isAuthenticated) {
-          fetch('/api/user/dislikes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              quoteId: quote.id,
-              customBackground: displayedBgUrl,
-            }),
-          }).catch(console.error);
+          dislikesApi.add(quote.id, displayedBgUrl).catch(console.error);
         }
 
         toast('Skipped 👎', { duration: 1500 });
@@ -1958,11 +1782,7 @@ export default function SwipeQuotes() {
 
         // API call
         if (isAuthenticated) {
-          fetch('/api/user/saved', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ quoteId: quote.id }),
-          }).catch(console.error);
+          savedApi.add(quote.id).catch(console.error);
         }
 
         toast.success('Saved! 🔖', { duration: 1500 });
@@ -1971,11 +1791,7 @@ export default function SwipeQuotes() {
         setSavedQuotes((prev) => prev.filter((q) => String(q.id) !== String(quote.id)));
 
         if (isAuthenticated) {
-          fetch('/api/user/saved', {
-            method: 'DELETE',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ quoteId: quote.id }),
-          }).catch(console.error);
+          savedApi.remove(quote.id).catch(console.error);
         }
 
         toast('Removed from saved', { icon: '🔖', duration: 1500 });
@@ -2068,7 +1884,7 @@ export default function SwipeQuotes() {
       setIsLoadingQuotes(true);
 
       try {
-        const response = await fetch(`/api/quotes/${quoteId}`);
+        const response = await quotesApi.getById(quoteId);
         if (response.ok) {
           const { quote: fetchedQuote } = await response.json();
           if (fetchedQuote) {
@@ -2108,9 +1924,9 @@ export default function SwipeQuotes() {
             ? selectedCategories
             : [...selectedCategories, category];
 
-          const quotesResponse = await fetch(
-            `/api/quotes?categories=${categoriesForFetch.join(',')}`
-          );
+          const quotesResponse = await quotesApi.list({
+            categories: categoriesForFetch.join(','),
+          });
           if (quotesResponse.ok) {
             const { quotes: fetchedQuotes = [] } = await quotesResponse.json();
 
@@ -2313,13 +2129,9 @@ export default function SwipeQuotes() {
 
               // Save to database and mark onboarding complete
               try {
-                await fetch('/api/user/all-preferences', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({
-                    selectedCategories: selected,
-                    markOnboardingComplete: true,
-                  }),
+                await preferencesApi.save({
+                  selectedCategories: selected,
+                  markOnboardingComplete: true,
                 });
               } catch (err) {
                 console.error('Failed to save onboarding preferences:', err);
@@ -2334,11 +2146,7 @@ export default function SwipeQuotes() {
 
               // Mark onboarding complete in database (no categories selected = show all)
               try {
-                await fetch('/api/user/all-preferences', {
-                  method: 'POST',
-                  headers: { 'Content-Type': 'application/json' },
-                  body: JSON.stringify({ markOnboardingComplete: true }),
-                });
+                await preferencesApi.save({ markOnboardingComplete: true });
               } catch (err) {
                 console.error('Failed to mark onboarding complete:', err);
               }
@@ -2355,9 +2163,7 @@ export default function SwipeQuotes() {
           <AuthModal
             isOpen={showAuthModal}
             onClose={() => setShowAuthModal(false)}
-            onLogin={handleLogin}
-            onRegister={handleRegister}
-            onGoogleSuccess={(googleUser) => {
+            onGoogleSuccess={(googleUser, onboardingComplete) => {
               // Set flag to preserve current quote during login transition
               isLoggingIn.current = true;
 
@@ -2389,6 +2195,17 @@ export default function SwipeQuotes() {
               ])
                 .then(() => {
                   setIsLoadingUserData(false); // ✅ Hide syncing indicator
+                  if (onboardingComplete === false) {
+                    categoriesApi.list({ onboarding: true })
+                      .then((res) => (res.ok ? res.json() : null))
+                      .then((onboardingData) => {
+                        if (onboardingData?.categories) {
+                          setAllCategoriesForOnboarding(onboardingData.categories);
+                          setShowOnboarding(true);
+                        }
+                      })
+                      .catch(() => {});
+                  }
                 })
                 .catch((error) => {
                   console.error(error);

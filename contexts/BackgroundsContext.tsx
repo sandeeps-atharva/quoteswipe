@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useState, useCallback, ReactNode, useRef } from 'react';
+import { backgroundsApi } from '@/services/api';
 
 export interface UserBackground {
   id: string;
@@ -38,7 +39,7 @@ export function BackgroundsProvider({ children }: { children: ReactNode }) {
 
     const promise = (async () => {
       try {
-        const response = await fetch('/api/user/upload-background', {
+        const response = await backgroundsApi.list({
           cache: 'no-store',
           headers: {
             'Cache-Control': 'no-cache, no-store, must-revalidate',

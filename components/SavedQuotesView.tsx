@@ -13,6 +13,7 @@ import {
 } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ThematicLoader from './ThematicLoader';
+import { savedApi } from '@/services/api';
 
 interface SavedQuote {
   id: string | number;
@@ -51,7 +52,7 @@ export default function SavedQuotesView({
     const fetchSavedQuotes = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/user/saved');
+        const response = await savedApi.list();
         if (response.ok) {
           const data = await response.json();
           setQuotes(data.quotes || []);
@@ -84,11 +85,7 @@ export default function SavedQuotesView({
     async (quoteId: string | number) => {
       setDeletingId(quoteId);
       try {
-        const response = await fetch('/api/user/saved', {
-          method: 'DELETE',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ quoteId }),
-        });
+        const response = await savedApi.remove(quoteId);
 
         if (response.ok) {
           setQuotes((prev) => prev.filter((q) => q.id !== quoteId));

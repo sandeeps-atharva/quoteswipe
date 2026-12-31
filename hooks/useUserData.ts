@@ -4,6 +4,7 @@ import { useState, useCallback } from 'react';
 import { Quote } from '@/types/quotes';
 import { BackgroundImage } from '@/lib/constants';
 import { createCustomBg } from './useCardStyle';
+import { dislikesApi, likesApi, savedApi } from '@/services/api';
 
 interface UseUserDataReturn {
   likedQuotes: Quote[];
@@ -33,9 +34,9 @@ export function useUserData(): UseUserDataReturn {
   const fetchUserData = useCallback(async () => {
     try {
       const [likesRes, dislikesRes, savedRes] = await Promise.all([
-        fetch('/api/user/likes'),
-        fetch('/api/user/dislikes'),
-        fetch('/api/user/saved'),
+        likesApi.list(),
+        dislikesApi.list(),
+        savedApi.list(),
       ]);
 
       if (likesRes.ok) {
@@ -84,11 +85,7 @@ export function useUserData(): UseUserDataReturn {
 
         // API call
         if (isAuthenticated) {
-          fetch('/api/user/likes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ quoteId: quote.id }),
-          }).catch(console.error);
+          likesApi.add(quote.id).catch(console.error);
         }
       }
     },
@@ -106,11 +103,7 @@ export function useUserData(): UseUserDataReturn {
 
         // API call
         if (isAuthenticated) {
-          fetch('/api/user/dislikes', {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ quoteId: quote.id }),
-          }).catch(console.error);
+          dislikesApi.add(quote.id).catch(console.error);
         }
       }
     },
@@ -137,11 +130,7 @@ export function useUserData(): UseUserDataReturn {
 
       // API call
       if (isAuthenticated) {
-        fetch('/api/user/saved', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ quoteId: quote.id, customBackground }),
-        }).catch(console.error);
+        savedApi.add(quote.id, customBackground).catch(console.error);
       }
     },
     []
@@ -151,11 +140,7 @@ export function useUserData(): UseUserDataReturn {
     setSavedQuotes((prev) => prev.filter((q) => String(q.id) !== String(quoteId)));
 
     if (isAuthenticated) {
-      fetch('/api/user/saved', {
-        method: 'DELETE',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ quoteId }),
-      }).catch(console.error);
+      savedApi.remove(quoteId).catch(console.error);
     }
   }, []);
 

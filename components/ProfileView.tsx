@@ -10,7 +10,6 @@ import {
   Edit2,
   Check,
   X,
-  Lock,
   Loader2,
   Mail,
   Calendar,
@@ -31,8 +30,8 @@ import Link from 'next/link';
 import Image from 'next/image';
 import toast from 'react-hot-toast';
 import ThematicLoader from './ThematicLoader';
-import UpdatePasswordModal from './UpdatePasswordModal';
 import { apiCache, CACHE_KEYS, CACHE_TTL } from '@/lib/api-cache';
+import { profileApi } from '@/services/api';
 
 interface ProfileData {
   user: {
@@ -87,7 +86,6 @@ export default function ProfileView({
   const [isEditingName, setIsEditingName] = useState(false);
   const [editName, setEditName] = useState('');
   const [isSavingName, setIsSavingName] = useState(false);
-  const [showUpdatePasswordModal, setShowUpdatePasswordModal] = useState(false);
   const [isUploadingPicture, setIsUploadingPicture] = useState(false);
   const [showPictureOptions, setShowPictureOptions] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -100,7 +98,7 @@ export default function ProfileView({
         const data = await apiCache.getOrFetch<ProfileData>(
           CACHE_KEYS.USER_PROFILE,
           async () => {
-            const response = await fetch('/api/user/profile');
+            const response = await profileApi.get();
             if (!response.ok) throw new Error('Failed to fetch');
             return await response.json();
           },
@@ -135,11 +133,7 @@ export default function ProfileView({
 
     setIsSavingName(true);
     try {
-      const response = await fetch('/api/user/profile', {
-        method: 'PATCH',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: editName.trim() }),
-      });
+      const response = await profileApi.update({ name: editName.trim() });
 
       if (response.ok) {
         const data = await response.json();
@@ -202,11 +196,7 @@ export default function ProfileView({
         reader.onload = async () => {
           const base64 = reader.result as string;
 
-          const response = await fetch('/api/user/profile-picture', {
-            method: 'PUT',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({ profile_picture: base64 }),
-          });
+          const response = await profileApi.updatePicture(base64);
 
           if (response.ok) {
             const data = await response.json();
@@ -254,9 +244,7 @@ export default function ProfileView({
     setShowPictureOptions(false);
 
     try {
-      const response = await fetch('/api/user/profile-picture', {
-        method: 'DELETE',
-      });
+      const response = await profileApi.removePicture();
 
       if (response.ok) {
         setProfileData((prev) =>
@@ -787,31 +775,20 @@ export default function ProfileView({
                   </h3>
                 </div>
                 <div className="divide-y divide-stone-100 dark:divide-stone-800">
-                  {profileData.user.auth_provider === 'email' && (
-                    <MenuItem
-                      icon={Lock}
-                      title="Change Password"
-                      subtitle="Update your password"
-                      onClick={() => setShowUpdatePasswordModal(true)}
-                      gradient="bg-gradient-to-br from-amber-500 to-cyan-500"
-                    />
-                  )}
-                  {profileData.user.auth_provider === 'google' && (
-                    <div className="flex items-center gap-3 p-3 sm:p-4">
-                      <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
-                        <Shield size={18} className="sm:w-5 sm:h-5 text-green-600" />
-                      </div>
-                      <div className="flex-1">
-                        <p className="font-medium text-sm sm:text-base text-gray-900 dark:text-white">
-                          Secured by Google
-                        </p>
-                        <p className="text-[10px] sm:text-xs text-gray-500">
-                          Your account is protected
-                        </p>
-                      </div>
-                      <Check size={18} className="text-green-500" />
+                  <div className="flex items-center gap-3 p-3 sm:p-4">
+                    <div className="w-10 h-10 sm:w-11 sm:h-11 rounded-xl bg-green-100 dark:bg-green-900/30 flex items-center justify-center">
+                      <Shield size={18} className="sm:w-5 sm:h-5 text-green-600" />
                     </div>
-                  )}
+                    <div className="flex-1">
+                      <p className="font-medium text-sm sm:text-base text-gray-900 dark:text-white">
+                        Secured by Google
+                      </p>
+                      <p className="text-[10px] sm:text-xs text-gray-500">
+                        Your account is protected
+                      </p>
+                    </div>
+                    <Check size={18} className="text-green-500" />
+                  </div>
                 </div>
               </div>
 
@@ -885,14 +862,6 @@ export default function ProfileView({
           )}
         </div>
       </main>
-
-      {/* Update Password Modal */}
-      {showUpdatePasswordModal && (
-        <UpdatePasswordModal
-          isOpen={showUpdatePasswordModal}
-          onClose={() => setShowUpdatePasswordModal(false)}
-        />
-      )}
     </div>
   );
 }

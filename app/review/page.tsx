@@ -5,6 +5,7 @@ import { ArrowLeft, Star, Send, Loader2, CheckCircle, Sparkles } from 'lucide-re
 import Link from 'next/link';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
+import { authApi, reviewsApi } from '@/services/api';
 
 export default function Review() {
   const { theme } = useTheme();
@@ -24,7 +25,7 @@ export default function Review() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const response = await fetch('/api/auth/me');
+        const response = await authApi.me();
         if (response.ok) {
           const data = await response.json();
           setUser(data.user);
@@ -57,11 +58,7 @@ export default function Review() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/reviews', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+      const response = await reviewsApi.create(formData);
 
       const data = await response.json();
 

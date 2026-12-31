@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useCallback, useRef } from 'react';
+import { authApi } from '@/services/api';
 
 export interface User {
   id: string | number;
@@ -35,7 +36,7 @@ export function useAuth(): UseAuthReturn {
 
   const checkAuth = useCallback(async () => {
     try {
-      const response = await fetch('/api/auth/me');
+      const response = await authApi.me();
       if (response.ok) {
         const data = await response.json();
         setIsAuthenticated(true);
@@ -60,7 +61,7 @@ export function useAuth(): UseAuthReturn {
   const logout = useCallback(async () => {
     setIsLoggingOut(true);
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await authApi.logout();
       setIsAuthenticated(false);
       setUser(null);
 

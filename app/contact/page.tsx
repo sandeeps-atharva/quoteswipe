@@ -4,6 +4,7 @@ import { useState } from 'react';
 import { Mail, MessageSquare, Send, MapPin, Clock, CheckCircle, Loader2 } from 'lucide-react';
 import LegalPageLayout, { SectionCard, GradientButton } from '@/components/LegalPageLayout';
 import toast from 'react-hot-toast';
+import { contactApi } from '@/services/api';
 
 export default function Contact() {
   const [formData, setFormData] = useState({
@@ -20,11 +21,7 @@ export default function Contact() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/contact', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+      const response = await contactApi.send(formData);
 
       const data = await response.json();
 

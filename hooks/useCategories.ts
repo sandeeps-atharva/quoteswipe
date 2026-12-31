@@ -2,6 +2,7 @@
 
 import { useState, useCallback } from 'react';
 import { apiCache, CACHE_KEYS, CACHE_TTL } from '@/lib/api-cache';
+import { categoriesApi } from '@/services/api';
 
 // Types
 interface Category {
@@ -53,7 +54,7 @@ export function useCategories(): UseCategoriesReturn {
       const data = await apiCache.getOrFetch<Category[]>(
         CACHE_KEYS.CATEGORIES,
         async () => {
-          const response = await fetch('/api/categories', { credentials: 'include' });
+          const response = await categoriesApi.list();
           if (!response.ok) return [];
           const json = await response.json();
           return json.categories || [];
@@ -78,7 +79,7 @@ export function useCategories(): UseCategoriesReturn {
       const data = await apiCache.getOrFetch<CategoryGroup[]>(
         CACHE_KEYS.CATEGORY_GROUPS,
         async () => {
-          const response = await fetch('/api/category-groups');
+          const response = await categoriesApi.groups();
           if (!response.ok) return [];
           const json = await response.json();
           return json.groups || [];
@@ -103,7 +104,7 @@ export function useCategories(): UseCategoriesReturn {
       const data = await apiCache.getOrFetch<Category[]>(
         cacheKey,
         async () => {
-          const response = await fetch('/api/categories?onboarding=true');
+          const response = await categoriesApi.list({ onboarding: true });
           if (!response.ok) return [];
           const json = await response.json();
           return json.categories || [];

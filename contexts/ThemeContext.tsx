@@ -1,6 +1,7 @@
 'use client';
 
 import { createContext, useContext, useEffect, useState, useCallback } from 'react';
+import { themeApi } from '@/services/api';
 
 type Theme = 'light' | 'dark';
 
@@ -53,12 +54,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Save theme to API for authenticated users
   const saveThemeToAPI = useCallback(async (newTheme: Theme) => {
     try {
-      await fetch('/api/user/theme', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ theme: newTheme }),
-      });
+      await themeApi.save(newTheme);
     } catch (error) {
       console.error('Failed to save theme to API:', error);
     }
@@ -67,9 +63,7 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
   // Fetch theme from API for authenticated users
   const fetchUserTheme = useCallback(async () => {
     try {
-      const response = await fetch('/api/user/theme', {
-        credentials: 'include',
-      });
+      const response = await themeApi.get();
       if (response.ok) {
         const data = await response.json();
         if (data.theme === 'light' || data.theme === 'dark') {

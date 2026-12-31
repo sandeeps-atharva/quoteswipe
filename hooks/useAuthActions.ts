@@ -13,6 +13,7 @@ import {
 } from '@/lib/constants';
 import { clearUserCache, setToCache, CACHE_PREFIX } from '@/lib/cache-utils';
 import { resolveBackground } from './useCardStyle';
+import { authApi, categoriesApi, quotesApi } from '@/services/api';
 
 interface AuthStateSetters {
   setIsAuthenticated: (auth: boolean) => void;
@@ -117,56 +118,6 @@ export function useAuthActions({
     ]
   );
 
-  const checkOnboarding = useCallback(
-    async (needsOnboarding: boolean) => {
-      if (needsOnboarding) {
-        try {
-          const res = await fetch('/api/categories?onboarding=true');
-          if (res.ok) {
-            const data = await res.json();
-            setAllCategoriesForOnboarding(data.categories || []);
-          }
-        } catch {}
-        setShowOnboarding(true);
-      }
-    },
-    [setAllCategoriesForOnboarding, setShowOnboarding]
-  );
-
-  const handleLogin = useCallback(
-    async (email: string, password: string) => {
-      const response = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Login failed');
-
-      toast.success(`Welcome back, ${data.user.name}! 👋`);
-      await handleAuthSuccess(data.user, false);
-      await checkOnboarding(data.onboarding_complete === false);
-    },
-    [handleAuthSuccess, checkOnboarding]
-  );
-
-  const handleRegister = useCallback(
-    async (name: string, email: string, password: string) => {
-      const response = await fetch('/api/auth/register', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password }),
-      });
-      const data = await response.json();
-      if (!response.ok) throw new Error(data.error || 'Registration failed');
-
-      toast.success(`Welcome to QuoteSwipe, ${data.user.name}! 🎉`);
-      await handleAuthSuccess(data.user, true);
-      await checkOnboarding(data.onboarding_complete === false);
-    },
-    [handleAuthSuccess, checkOnboarding]
-  );
-
   const handleGoogleSuccess = useCallback(
     async (googleUser: User) => {
       toast.success(`Welcome, ${googleUser.name}! 🎉`);
@@ -179,7 +130,7 @@ export function useAuthActions({
     setIsLoggingOut(true);
 
     try {
-      await fetch('/api/auth/logout', { method: 'POST' });
+      await authApi.logout();
       toast.success('You have been logged out. See you soon! 👋');
       clearUserCache();
 
@@ -202,7 +153,7 @@ export function useAuthActions({
       setViewMode('swipe');
 
       // Fetch guest data in background
-      fetch('/api/categories', { credentials: 'include' })
+      categoriesApi.list()
         .then(async (response) => {
           if (response.ok) {
             const data = await response.json();
@@ -215,9 +166,9 @@ export function useAuthActions({
             });
 
             if (newCategories.length > 0) {
-              const quotesResponse = await fetch(
-                `/api/quotes?categories=${encodeURIComponent(newCategories[0].name)}`
-              );
+              const quotesResponse = await quotesApi.list({
+                categories: newCategories[0].name,
+              });
               if (quotesResponse.ok) {
                 const quotesData = await quotesResponse.json();
                 setQuotes(quotesData.quotes || []);
@@ -236,8 +187,6 @@ export function useAuthActions({
   }, [setters]);
 
   return {
-    handleLogin,
-    handleRegister,
     handleGoogleSuccess,
     handleLogout,
   };

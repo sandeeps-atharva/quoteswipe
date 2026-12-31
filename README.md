@@ -24,7 +24,7 @@ A modern, Tinder-style quote discovery app built with Next.js 16, React 19, Mong
 
 | Feature               | Description                                 |
 | --------------------- | ------------------------------------------- |
-| 🔐 **Authentication** | Email/Password + Google OAuth               |
+| 🔐 **Authentication** | Google Sign-In                              |
 | 💾 **Save Favorites** | Build your personal quote collection        |
 | 👍 **Like/Dislike**   | Express your preferences with optimistic UI |
 | 📱 **Responsive**     | Works perfectly on all devices              |
@@ -34,7 +34,7 @@ A modern, Tinder-style quote discovery app built with Next.js 16, React 19, Mong
 
 | Feature                 | Description                               |
 | ----------------------- | ----------------------------------------- |
-| 📧 **Email System**     | Welcome emails and password reset         |
+| 📧 **Email System**     | Welcome emails                            |
 | 🎯 **130+ Categories**  | Find quotes that resonate with you        |
 | 📈 **Visitor Tracking** | Analytics for visitor insights            |
 | 🔗 **Share Quotes**     | Share on social media platforms           |
@@ -52,7 +52,6 @@ A modern, Tinder-style quote discovery app built with Next.js 16, React 19, Mong
 | **MongoDB**              | NoSQL database                        |
 | **Tailwind CSS 4**       | Utility-first styling                 |
 | **JWT**                  | Authentication tokens                 |
-| **bcryptjs**             | Password hashing                      |
 | **Google OAuth**         | Social login                          |
 | **html-to-image**        | 2K quality image generation           |
 | **react-swipeable**      | Touch gesture support                 |
@@ -140,14 +139,9 @@ quote-swipe/
 ├── app/                          # Next.js App Router
 │   ├── api/                      # API Routes
 │   │   ├── auth/                 # Authentication endpoints
-│   │   │   ├── login/            # POST - Login
-│   │   │   ├── register/         # POST - Register
 │   │   │   ├── google/           # POST - Google OAuth
 │   │   │   ├── me/               # GET - Current user
-│   │   │   ├── logout/           # POST - Logout
-│   │   │   ├── forgot-password/  # POST - Request reset
-│   │   │   ├── reset-password/   # POST - Reset password
-│   │   │   └── update-password/  # POST - Update password
+│   │   │   └── logout/           # POST - Logout
 │   │   ├── quotes/               # Quote endpoints
 │   │   │   ├── route.ts          # GET - Fetch quotes
 │   │   │   └── [id]/route.ts     # GET - Single quote
@@ -172,7 +166,6 @@ quote-swipe/
 │   ├── privacy-policy/           # Privacy policy
 │   ├── terms-of-service/         # Terms of service
 │   ├── cookie-policy/            # Cookie policy
-│   ├── reset-password/           # Password reset
 │   ├── layout.tsx                # Root layout
 │   ├── page.tsx                  # Home page
 │   ├── not-found.tsx             # 404 page
@@ -193,7 +186,6 @@ quote-swipe/
 │   ├── CookieConsent.tsx         # Cookie consent banner
 │   ├── Testimonials.tsx          # User testimonials
 │   ├── CustomToaster.tsx         # Toast notifications
-│   ├── UpdatePasswordModal.tsx   # Password update
 │   ├── InstagramFollowModal.tsx  # Instagram follow prompt
 │   ├── LegalPageLayout.tsx       # Legal pages layout
 │   ├── Modal.tsx                 # Base modal component
@@ -211,6 +203,9 @@ quote-swipe/
 │   ├── constants.ts              # App constants
 │   ├── email.ts                  # Email service
 │   └── email-templates.ts        # Email HTML templates
+│
+├── services/                     # Client API helpers
+│   └── api.ts                    # All frontend API endpoints
 │
 ├── database/                     # Database files
 │   ├── setup.sql                 # Initial setup reference
@@ -271,14 +266,9 @@ db.users.createIndex({ email: 1 }, { unique: true });
 ### Authentication
 
 ```
-POST /api/auth/register        - Register new user
-POST /api/auth/login           - Login user
 POST /api/auth/google          - Google OAuth login
 GET  /api/auth/me              - Get current user
 POST /api/auth/logout          - Logout user
-POST /api/auth/forgot-password - Request password reset
-POST /api/auth/reset-password  - Reset password with token
-POST /api/auth/update-password - Update password (logged in)
 ```
 
 ### Quotes
@@ -427,7 +417,7 @@ npm start
 
 ## 🛡️ Security Features
 
-- ✅ Password hashing with bcrypt
+- ✅ Google Sign-In
 - ✅ JWT token authentication
 - ✅ HTTP-only cookies
 - ✅ CSRF protection
@@ -451,7 +441,6 @@ npm start
 | `/privacy-policy`   | Privacy policy                    |
 | `/terms-of-service` | Terms of service                  |
 | `/cookie-policy`    | Cookie policy                     |
-| `/reset-password`   | Password reset                    |
 
 ---
 

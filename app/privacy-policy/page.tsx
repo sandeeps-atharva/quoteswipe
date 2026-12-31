@@ -32,7 +32,7 @@ export default function PrivacyPolicy() {
       title: 'Data Security',
       content: [
         'We use industry-standard encryption (SSL/TLS) to protect data in transit',
-        'Passwords are hashed using bcrypt encryption',
+        'Sign-in is handled by Google, so QuoteSwipe does not store account passwords',
         'Regular security audits and vulnerability assessments',
         'Access to personal data is restricted to authorized personnel only',
         'We do not sell your personal information to third parties',

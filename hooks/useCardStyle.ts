@@ -10,6 +10,7 @@ import {
   BackgroundImage,
 } from '@/lib/constants';
 import { getFromCache, setToCache, CACHE_DURATIONS } from '@/lib/cache-utils';
+import { preferencesApi } from '@/services/api';
 
 interface UseCardStyleReturn {
   cardTheme: CardTheme;
@@ -115,7 +116,7 @@ export function useCardStyle(): UseCardStyleReturn {
   const fetchAllPreferences = useCallback(async () => {
     try {
       isLoadingPreferences.current = true;
-      const response = await fetch('/api/user/all-preferences', { credentials: 'include' });
+      const response = await preferencesApi.get();
 
       if (response.ok) {
         const data = await response.json();
@@ -147,15 +148,10 @@ export function useCardStyle(): UseCardStyleReturn {
   const saveCardStyle = useCallback(
     async (themeToSave?: CardTheme, fontToSave?: FontStyle, bgToSave?: BackgroundImage) => {
       try {
-        const response = await fetch('/api/user/all-preferences', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          credentials: 'include',
-          body: JSON.stringify({
-            themeId: themeToSave?.id || cardTheme.id,
-            fontId: fontToSave?.id || fontStyle.id,
-            backgroundId: bgToSave?.id || backgroundImage.id,
-          }),
+        const response = await preferencesApi.save({
+          themeId: themeToSave?.id || cardTheme.id,
+          fontId: fontToSave?.id || fontStyle.id,
+          backgroundId: bgToSave?.id || backgroundImage.id,
         });
         if (!response.ok) throw new Error('Failed to save card style');
       } catch (error) {

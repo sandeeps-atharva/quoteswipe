@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useRef } from 'react';
+import { trackApi } from '@/services/api';
 
 interface BrowserInfo {
   name: string;
@@ -150,14 +151,7 @@ export function useVisitorTracking() {
         const visitorData = collectVisitorData();
         if (!visitorData) return;
 
-        const response = await fetch('/api/track', {
-          method: 'POST',
-          headers: {
-            'Content-Type': 'application/json',
-          },
-          body: JSON.stringify(visitorData),
-          credentials: 'include',
-        });
+        const response = await trackApi.visit(visitorData);
 
         if (response.ok) {
           // Mark as tracked for this session

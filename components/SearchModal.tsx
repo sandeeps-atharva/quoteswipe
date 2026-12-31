@@ -20,6 +20,7 @@ import {
   CornerDownLeft,
   Zap,
 } from 'lucide-react';
+import { quotesApi } from '@/services/api';
 
 interface SearchResult {
   id: string | number;
@@ -133,7 +134,7 @@ export default function SearchModal({
         setAllQuotes(cachedQuotes);
       } else if (!cachePromise) {
         setIsLoading(true);
-        cachePromise = fetch('/api/quotes')
+        cachePromise = quotesApi.list()
           .then((r) => (r.ok ? r.json() : { quotes: [] }))
           .then((data) => {
             const quotes: SearchResult[] = data.quotes || [];

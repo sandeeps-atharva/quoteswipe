@@ -1,9 +1,13 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { authApi } from '@/services/api';
 
 interface GoogleSignInButtonProps {
-  onSuccess: (response: { user: { id: number; name: string; email: string } }) => void;
+  onSuccess: (response: {
+    user: { id: number; name: string; email: string };
+    onboarding_complete?: boolean;
+  }) => void;
   onError: (error: string) => void;
   disabled?: boolean;
 }
@@ -101,11 +105,7 @@ export default function GoogleSignInButton({
     setIsLoading(true);
 
     try {
-      const res = await fetch('/api/auth/google', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ credential: response.credential }),
-      });
+      const res = await authApi.google(response.credential);
 
       const data = await res.json();
 

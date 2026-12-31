@@ -107,8 +107,7 @@ export async function POST(request: NextRequest) {
       userId = existingUser._id.toString();
       userName = existingUser.name;
 
-      // Auto-link Google account to existing email/password account
-      // This allows users to sign in with either method
+      // Auto-link Google account to an existing account with the same email
       if (!existingUser.google_id) {
         await usersCollection.updateOne(
           { _id: existingUser._id },

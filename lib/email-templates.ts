@@ -420,61 +420,6 @@ ${getHeader('Welcome to QuoteSwipe! 🎉', 'Your daily dose of inspiration await
   return getEmailWrapper(content, appUrl);
 }
 
-// Password Reset email template
-export function passwordResetEmailTemplate(
-  userName: string,
-  resetLink: string,
-  appUrl: string
-): string {
-  const content = `
-${getHeader('Reset Your Password 🔐', 'We received a request to reset your password')}
-
-<!-- Content -->
-<tr>
-  <td class="mobile-padding" style="padding: 32px 24px;">
-    <p style="margin: 0 0 20px; font-size: 17px; color: #3f3f46;">
-      Hello <strong>${userName}</strong>! 👋
-    </p>
-    
-    <p style="margin: 0 0 24px; font-size: 15px; line-height: 1.6; color: #52525b;">
-      We received a request to reset your password for your QuoteSwipe account. Don't worry, we've got you covered!
-    </p>
-    
-    <p style="margin: 0 0 8px; font-size: 15px; font-weight: 600; color: #18181b;">
-      Click the button below to reset your password:
-    </p>
-    
-    ${getCTAButton('Reset Password', resetLink)}
-    
-    ${getAlertBox("⚠️ <strong>Important:</strong> This link will expire in <strong>1 hour</strong>. If you didn't request a password reset, you can safely ignore this email.", 'warning')}
-    
-    <p style="margin: 20px 0 8px; font-size: 14px; color: #71717a;">
-      If the button doesn't work, copy and paste this link into your browser:
-    </p>
-    
-    <table role="presentation" border="0" cellpadding="0" cellspacing="0" width="100%" style="margin-bottom: 24px;">
-      <tr>
-        <td style="background-color: #f4f4f5; border-radius: 8px; padding: 12px; word-break: break-all; font-size: 12px; color: #52525b; font-family: monospace;">
-          ${resetLink}
-        </td>
-      </tr>
-    </table>
-    
-    <p style="margin: 24px 0 8px; font-size: 15px; font-weight: 600; color: #18181b;">
-      Why did I receive this email?
-    </p>
-    <p style="margin: 0; font-size: 14px; line-height: 1.6; color: #71717a;">
-      Someone requested a password reset for the QuoteSwipe account associated with this email address. If this wasn't you, no action is needed.
-    </p>
-    
-    ${getInfoBox('💬 Need help?', `Contact our support team at <a href="${appUrl}/contact" style="color: #8b5cf6; text-decoration: none;">${appUrl}/contact</a>`)}
-  </td>
-</tr>
-`;
-
-  return getEmailWrapper(content, appUrl, false);
-}
-
 // Daily Quote email template
 export function dailyQuoteEmailTemplate(user: User, quote: Quote, appUrl: string): string {
   const today = new Date().toLocaleDateString('en-US', {
@@ -609,28 +554,6 @@ ${getHeader(title, 'QuoteSwipe Notification')}
 // =====================================================
 // PLAIN TEXT VERSIONS
 // =====================================================
-
-export function passwordResetEmailText(
-  userName: string,
-  resetLink: string,
-  appUrl: string
-): string {
-  return `
-Hello ${userName}!
-
-We received a request to reset your password for your QuoteSwipe account.
-
-To reset your password, visit this link:
-${resetLink}
-
-⚠️ IMPORTANT: This link will expire in 1 hour.
-
-If you didn't request a password reset, you can safely ignore this email.
-
-Need help? Contact us at: ${appUrl}/contact
-${getFooterText(appUrl, false)}
-`;
-}
 
 export function welcomeEmailText(user: User, quote: Quote, appUrl: string): string {
   return `

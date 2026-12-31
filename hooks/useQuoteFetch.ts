@@ -4,6 +4,7 @@ import { useCallback, useRef } from 'react';
 import { Quote, Category } from '@/types/quotes';
 import { BackgroundImage } from '@/lib/constants';
 import { getFromCache, setToCache, CACHE_DURATIONS } from '@/lib/cache-utils';
+import { categoriesApi, quotesApi } from '@/services/api';
 
 // Fisher-Yates shuffle
 function shuffleArray<T>(array: T[]): T[] {
@@ -72,14 +73,11 @@ export function useQuoteFetch(options: UseQuoteFetchOptions) {
         if (isCategoryChange && !shouldPreserveQuote) setIsChangingCategories(true);
 
         let categoriesKey = 'all';
-        let url = '/api/quotes';
 
         if (selectedCategories.length > 0) {
           categoriesKey = selectedCategories.sort().join(',');
-          url = `/api/quotes?categories=${encodeURIComponent(categoriesKey)}`;
         } else if (!isAuthenticated && categories.length > 0) {
           categoriesKey = categories[0].name;
-          url = `/api/quotes?categories=${encodeURIComponent(categoriesKey)}`;
         }
 
         const cacheKey = `quotes_${categoriesKey}_${isAuthenticated ? 'auth' : 'guest'}`;
@@ -116,7 +114,7 @@ export function useQuoteFetch(options: UseQuoteFetchOptions) {
           setIsLoadingQuotes(false);
 
           // Background refresh
-          fetch(url)
+          quotesApi.list(categoriesKey !== 'all' ? { categories: categoriesKey } : undefined)
             .then(async (response) => {
               if (response.ok) {
                 const data = await response.json();
@@ -142,7 +140,9 @@ export function useQuoteFetch(options: UseQuoteFetchOptions) {
         }
 
         // Fetch from server
-        const response = await fetch(url);
+        const response = await quotesApi.list(
+          categoriesKey !== 'all' ? { categories: categoriesKey } : undefined
+        );
         if (response.ok) {
           const data = await response.json();
           let quotesData = data.quotes || [];
@@ -177,7 +177,7 @@ export function useQuoteFetch(options: UseQuoteFetchOptions) {
         setTotalCategories(cachedData.totalCategories);
 
         // Background refresh
-        fetch('/api/categories', { credentials: 'include' })
+        categoriesApi.list()
           .then(async (response) => {
             if (response.ok) {
               const data = await response.json();
@@ -196,7 +196,7 @@ export function useQuoteFetch(options: UseQuoteFetchOptions) {
         return;
       }
 
-      const response = await fetch('/api/categories', { credentials: 'include' });
+      const response = await categoriesApi.list();
       if (response.ok) {
         const data = await response.json();
         const freshData = {

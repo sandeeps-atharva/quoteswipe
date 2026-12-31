@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Search, Heart, Share2, Loader2, X, ArrowLeft, MoreVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ThematicLoader from './ThematicLoader';
+import { likesApi } from '@/services/api';
 
 interface LikedQuote {
   id: string | number;
@@ -36,7 +37,7 @@ export default function LikedQuotesView({
     const fetchLikedQuotes = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/user/likes');
+        const response = await likesApi.list();
         if (response.ok) {
           const data = await response.json();
           setQuotes(data.quotes || []);

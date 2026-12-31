@@ -15,6 +15,7 @@ import {
 import Link from 'next/link';
 import { useTheme } from '@/contexts/ThemeContext';
 import toast from 'react-hot-toast';
+import { authApi, feedbackApi } from '@/services/api';
 
 const categories = [
   { id: 'general', label: 'General Feedback', icon: MessageSquare, color: 'blue' },
@@ -40,7 +41,7 @@ export default function Feedback() {
   useEffect(() => {
     const checkAuth = async () => {
       try {
-        const response = await fetch('/api/auth/me');
+        const response = await authApi.me();
         if (response.ok) {
           const data = await response.json();
           setUser(data.user);
@@ -68,11 +69,7 @@ export default function Feedback() {
     setIsSubmitting(true);
 
     try {
-      const response = await fetch('/api/feedback', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(formData),
-      });
+      const response = await feedbackApi.create(formData);
 
       const data = await response.json();
 

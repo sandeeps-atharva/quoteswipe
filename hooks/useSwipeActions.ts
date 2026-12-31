@@ -3,6 +3,7 @@
 import { useCallback, useRef } from 'react';
 import { Quote } from '@/types/quotes';
 import { canShowInstagramModal, markInstagramModalShown } from '@/lib/cache-utils';
+import { dislikesApi, likesApi } from '@/services/api';
 
 interface SwipeState {
   currentIndex: number;
@@ -95,11 +96,7 @@ export function useSwipeActions({
           );
 
           if (isAuthenticated) {
-            fetch('/api/user/likes', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ quoteId: currentQuote.id }),
-            }).catch(console.error);
+            likesApi.add(currentQuote.id).catch(console.error);
           }
         } else {
           setLastLikedQuote(currentQuote);
@@ -117,11 +114,7 @@ export function useSwipeActions({
           );
 
           if (isAuthenticated) {
-            fetch('/api/user/dislikes', {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({ quoteId: currentQuote.id }),
-            }).catch(console.error);
+            dislikesApi.add(currentQuote.id).catch(console.error);
           }
         }
         setLastLikedQuote(null);

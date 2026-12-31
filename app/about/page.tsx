@@ -28,7 +28,6 @@ import {
   Monitor,
   Bell,
   Shuffle,
-  RefreshCw,
   Eye,
   EyeOff,
   ChevronRight,
@@ -55,6 +54,7 @@ import LegalPageLayout, { SectionCard } from '@/components/LegalPageLayout';
 import AuthModal from '@/components/AuthModal';
 import Testimonials from '@/components/Testimonials';
 import toast from 'react-hot-toast';
+import { authApi, statsApi } from '@/services/api';
 
 interface Stats {
   quotes: string;
@@ -84,7 +84,7 @@ export default function About() {
 
   const fetchStats = async () => {
     try {
-      const response = await fetch('/api/stats');
+      const response = await statsApi.get();
       if (response.ok) {
         const data = await response.json();
         setStats({
@@ -101,7 +101,7 @@ export default function About() {
 
   const checkAuth = async () => {
     try {
-      const response = await fetch('/api/auth/me');
+      const response = await authApi.me();
       if (response.ok) {
         setIsAuthenticated(true);
       }
@@ -118,42 +118,6 @@ export default function About() {
     } else {
       setShowAuthModal(true);
     }
-  };
-
-  const handleLogin = async (email: string, password: string) => {
-    const response = await fetch('/api/auth/login', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ email, password }),
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || 'Login failed');
-    }
-
-    setIsAuthenticated(true);
-    setShowAuthModal(false);
-    toast.success(`Welcome back, ${data.user.name}! 🎉`);
-    router.push('/');
-  };
-
-  const handleRegister = async (name: string, email: string, password: string) => {
-    const response = await fetch('/api/auth/register', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password }),
-    });
-
-    const data = await response.json();
-    if (!response.ok) {
-      throw new Error(data.error || 'Registration failed');
-    }
-
-    setIsAuthenticated(true);
-    setShowAuthModal(false);
-    toast.success(`Welcome to QuoteSwipe, ${data.user.name}! 🎉`);
-    router.push('/');
   };
 
   const handleGoogleSuccess = async (user: { id: number; name: string; email: string }) => {
@@ -315,11 +279,6 @@ export default function About() {
           desc: 'Review quotes you skipped',
         },
         { icon: <Bookmark size={18} />, title: 'Saved Quotes', desc: 'Your bookmarked collection' },
-        {
-          icon: <Lock size={18} />,
-          title: 'Change Password',
-          desc: 'Update your password securely',
-        },
       ],
     },
     {
@@ -327,21 +286,11 @@ export default function About() {
       title: '🔐 Authentication',
       description: 'Secure and easy sign-in options',
       features: [
-        {
-          icon: <Users size={18} />,
-          title: 'Email Sign Up',
-          desc: 'Register with email and password',
-        },
-        { icon: <Globe size={18} />, title: 'Google Sign In', desc: 'Quick sign in with Google' },
+        { icon: <Globe size={18} />, title: 'Google Sign In', desc: 'Sign in with your Google email' },
         {
           icon: <Lock size={18} />,
           title: 'Secure Sessions',
           desc: 'HTTP-only cookie authentication',
-        },
-        {
-          icon: <RefreshCw size={18} />,
-          title: 'Password Reset',
-          desc: 'Forgot password recovery',
         },
         { icon: <Eye size={18} />, title: 'Guest Mode', desc: 'Browse without signing in' },
         { icon: <EyeOff size={18} />, title: 'Privacy First', desc: 'Your data stays private' },
@@ -680,8 +629,6 @@ export default function About() {
       <AuthModal
         isOpen={showAuthModal}
         onClose={() => setShowAuthModal(false)}
-        onLogin={handleLogin}
-        onRegister={handleRegister}
         onGoogleSuccess={handleGoogleSuccess}
       />
     </>

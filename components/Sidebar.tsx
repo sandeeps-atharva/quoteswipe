@@ -16,7 +16,6 @@ import {
   Shield,
   Edit2,
   Check,
-  Lock,
   Loader2,
   Eye,
   ChevronRight,
@@ -31,7 +30,7 @@ import Image from 'next/image';
 import { useTheme } from '@/contexts/ThemeContext';
 import { useUser } from '@/contexts/UserContext';
 import { apiCache, CACHE_KEYS, CACHE_TTL } from '@/lib/api-cache';
-import UpdatePasswordModal from './UpdatePasswordModal';
+import { categoriesApi, dislikesApi, likesApi, profileApi } from '@/services/api';
 import toast from 'react-hot-toast';
 
 interface Category {
@@ -130,7 +129,6 @@ export default function Sidebar({
   const [searchQuery, setSearchQuery] = useState('');
   const [debouncedSearchQuery, setDebouncedSearchQuery] = useState('');
   const [collectionSearch, setCollectionSearch] = useState('');
-  const [showUpdatePasswordModal, setShowUpdatePasswordModal] = useState(false);
   const [currentUser, setCurrentUser] = useState(user);
 
   // Profile state
@@ -177,7 +175,7 @@ export default function Sidebar({
         const data = await apiCache.getOrFetch<{ success: boolean; groups: CategoryGroupData[] }>(
           CACHE_KEYS.CATEGORY_GROUPS,
           async () => {
-            const response = await fetch('/api/category-groups');
+            const response = await categoriesApi.groups();
             if (!response.ok) return { success: false, groups: [] };
             return await response.json();
           },
@@ -247,7 +245,7 @@ export default function Sidebar({
       const data = await apiCache.getOrFetch(
         CACHE_KEYS.USER_PROFILE,
         async () => {
-          const response = await fetch('/api/user/profile');
+          const response = await profileApi.get();
           if (!response.ok) return null;
           return await response.json();
         },
@@ -274,11 +272,7 @@ export default function Sidebar({
 
     setIsSavingName(true);
     try {
-      const response = await fetch('/api/user/profile', {
-        method: 'PUT',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name: editName.trim() }),
-      });
+      const response = await profileApi.update({ name: editName.trim() });
 
       if (response.ok) {
         const data = await response.json();
@@ -470,7 +464,7 @@ export default function Sidebar({
       const data = await apiCache.getOrFetch<{ quotes: SavedQuote[] }>(
         `${CACHE_KEYS.USER_LIKES}-quotes`,
         async () => {
-          const response = await fetch('/api/user/likes');
+          const response = await likesApi.list();
           if (!response.ok) return { quotes: [] };
           return await response.json();
         },
@@ -492,7 +486,7 @@ export default function Sidebar({
       const data = await apiCache.getOrFetch<{ quotes: SavedQuote[] }>(
         `${CACHE_KEYS.USER_DISLIKES}-quotes`,
         async () => {
-          const response = await fetch('/api/user/dislikes');
+          const response = await dislikesApi.list();
           if (!response.ok) return { quotes: [] };
           return await response.json();
         },
@@ -658,22 +652,11 @@ export default function Sidebar({
 
             {/* Account Actions */}
             <div className="space-y-2">
-              {profileData.user.auth_provider === 'email' && (
-                <button
-                  onClick={() => setShowUpdatePasswordModal(true)}
-                  className="w-full flex items-center justify-center gap-2 py-2.5 bg-stone-100 dark:bg-stone-800 hover:bg-stone-200 dark:hover:bg-stone-700 text-stone-700 dark:text-stone-300 rounded-xl transition-colors text-sm"
-                >
-                  <Lock size={14} />
-                  <span className="font-medium">Change Password</span>
-                </button>
-              )}
-              {profileData.user.auth_provider === 'google' && (
-                <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200/50 dark:border-amber-800/30">
-                  <p className="text-[11px] text-amber-600 dark:text-amber-400 text-center">
-                    🔒 Secured by Google
-                  </p>
-                </div>
-              )}
+              <div className="p-3 bg-amber-50 dark:bg-amber-900/20 rounded-xl border border-amber-200/50 dark:border-amber-800/30">
+                <p className="text-[11px] text-amber-600 dark:text-amber-400 text-center">
+                  🔒 Secured by Google
+                </p>
+              </div>
             </div>
           </div>
         ) : (
@@ -1581,14 +1564,6 @@ export default function Sidebar({
           </div>
         </div>
       </div>
-
-      {/* Update Password Modal */}
-      {isAuthenticated && (
-        <UpdatePasswordModal
-          isOpen={showUpdatePasswordModal}
-          onClose={() => setShowUpdatePasswordModal(false)}
-        />
-      )}
     </>
   );
 }

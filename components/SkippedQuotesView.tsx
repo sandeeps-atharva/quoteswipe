@@ -4,6 +4,7 @@ import { useState, useEffect, useMemo, useCallback } from 'react';
 import { Search, ThumbsDown, Share2, Loader2, X, ArrowLeft, MoreVertical } from 'lucide-react';
 import toast from 'react-hot-toast';
 import ThematicLoader from './ThematicLoader';
+import { dislikesApi } from '@/services/api';
 
 interface SkippedQuote {
   id: string | number;
@@ -36,7 +37,7 @@ export default function SkippedQuotesView({
     const fetchSkippedQuotes = async () => {
       setIsLoading(true);
       try {
-        const response = await fetch('/api/user/dislikes');
+        const response = await dislikesApi.list();
         if (response.ok) {
           const data = await response.json();
           setQuotes(data.quotes || []);
