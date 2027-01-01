@@ -6,6 +6,7 @@ import {
   ThumbsDown,
   Palette,
   FolderOpen,
+  PenLine,
   X,
   LogOut,
   LogIn,
@@ -24,6 +25,7 @@ interface OptionsMenuProps {
   onSkippedClick: () => void;
   onCustomizeClick: () => void;
   onCategoriesClick: () => void;
+  onCreateQuoteClick: () => void;
   onLoginClick: () => void;
   onLogoutClick: () => void;
 }
@@ -40,6 +42,7 @@ function OptionsMenu({
   onSkippedClick,
   onCustomizeClick,
   onCategoriesClick,
+  onCreateQuoteClick,
   onLoginClick,
   onLogoutClick,
 }: OptionsMenuProps) {
@@ -201,6 +204,15 @@ function OptionsMenu({
                   {/* Divider */}
                   <div className="border-t border-stone-100 dark:border-stone-800 my-1.5 sm:my-2" />
 
+                  {/* Create Quote */}
+                  <MenuItem
+                    onClick={() => handleOptionClick(onCreateQuoteClick)}
+                    icon={PenLine}
+                    gradient="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500"
+                    title="Create Quote"
+                    subtitle="Write, customize, share — not saved"
+                  />
+
                   {/* Customize */}
                   <MenuItem
                     onClick={() => handleOptionClick(onCustomizeClick)}
@@ -259,6 +271,15 @@ function OptionsMenu({
 
                   {/* Divider */}
                   <div className="border-t border-stone-100 dark:border-stone-800 my-1.5 sm:my-2" />
+
+                  {/* Create Quote - Available for guests too */}
+                  <MenuItem
+                    onClick={() => handleOptionClick(onCreateQuoteClick)}
+                    icon={PenLine}
+                    gradient="bg-gradient-to-br from-amber-500 via-orange-500 to-rose-500"
+                    title="Create Quote"
+                    subtitle="Write, customize, share — not saved"
+                  />
 
                   {/* Categories - Available for guests too */}
                   <MenuItem

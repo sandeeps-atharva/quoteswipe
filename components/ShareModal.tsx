@@ -52,6 +52,7 @@ import {
   BACKGROUND_IMAGES,
   FONT_STYLES,
 } from '@/lib/constants';
+import EditBackgroundModal from './EditBackgroundModal';
 
 // ============================================================================
 // Types & Interfaces
@@ -90,6 +91,8 @@ interface ShareModalProps {
   cardTheme?: CardTheme;
   fontStyle?: FontStyle;
   backgroundImage?: BackgroundImage;
+  isCustomQuote?: boolean;
+  isAuthenticated?: boolean;
 }
 
 interface PreviewCardProps {
@@ -1249,6 +1252,9 @@ interface TextEditorControlProps {
   onChange: (text: string) => void;
   onReset: () => void;
   isEdited: boolean;
+  showAuthorField?: boolean;
+  editedAuthor?: string;
+  onAuthorChange?: (author: string) => void;
 }
 
 function TextEditorControl({
@@ -1257,6 +1263,9 @@ function TextEditorControl({
   onChange,
   onReset,
   isEdited,
+  showAuthorField = false,
+  editedAuthor = '',
+  onAuthorChange,
 }: TextEditorControlProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null);
 
@@ -1317,6 +1326,16 @@ function TextEditorControl({
         placeholder="Edit your quote text..."
         style={{ fontFamily: 'inherit' }}
       />
+
+      {showAuthorField && (
+        <input
+          type="text"
+          value={editedAuthor}
+          onChange={(e) => onAuthorChange?.(e.target.value)}
+          placeholder="Author (optional)"
+          className="w-full mt-2 p-3 text-sm bg-white dark:bg-stone-800 border border-orange-200 dark:border-orange-700 rounded-lg focus:ring-2 focus:ring-orange-500 focus:border-transparent outline-none"
+        />
+      )}
 
       {/* Action Buttons */}
       <div className="flex items-center gap-2 mt-2">
@@ -2134,6 +2153,8 @@ export default function ShareModal({
   cardTheme = DEFAULT_THEME,
   fontStyle = DEFAULT_FONT,
   backgroundImage = BACKGROUND_IMAGES[0],
+  isCustomQuote = false,
+  isAuthenticated = false,
 }: ShareModalProps) {
   const [isGenerating, setIsGenerating] = useState(false);
   const [linkCopied, setLinkCopied] = useState(false);
@@ -2179,15 +2200,23 @@ export default function ShareModal({
 
   // Edited quote text (with line breaks)
   const [editedQuoteText, setEditedQuoteText] = useState(quote.text);
+  const [editedAuthor, setEditedAuthor] = useState(quote.author);
   const [isTextEdited, setIsTextEdited] = useState(false);
 
   // Show QuoteSwipe logo on the saved/shared image
   const [showLogo, setShowLogo] = useState(true);
 
+  // Local background so custom quotes can switch existing backgrounds without saving
+  const [selectedBackground, setSelectedBackground] = useState<BackgroundImage>(backgroundImage);
+  const [selectedCustomBackground, setSelectedCustomBackground] = useState<string | undefined>(
+    quote.custom_background
+  );
+  const [showBackgroundPicker, setShowBackgroundPicker] = useState(false);
+
   const previewRef = useRef<HTMLDivElement>(null);
 
   // Check if background image exists
-  const hasBackgroundImage = !!(backgroundImage?.url || quote.custom_background);
+  const hasBackgroundImage = !!(selectedBackground?.url || selectedCustomBackground);
 
   // Default text color based on background
   const defaultTextColor = hasBackgroundImage ? '#ffffff' : cardTheme.textColor;
@@ -2197,14 +2226,22 @@ export default function ShareModal({
     if (isOpen) {
       // Reset to original quote text when modal opens
       setEditedQuoteText(quote.text);
+      setEditedAuthor(quote.author);
       setIsTextEdited(false);
       setShowLogo(true);
+      setSelectedBackground(backgroundImage);
+      setSelectedCustomBackground(quote.custom_background);
+      setShowBackgroundPicker(false);
     } else {
       setBgZoom(1);
       setBgPanX(0);
       setBgPanY(0);
+      setShowBackgroundPicker(false);
     }
-  }, [isOpen, quote.text]);
+    // Reset only when the modal opens or the quote changes. Parent background
+    // objects are recreated each render, so they must not retrigger this.
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, quote.id]);
 
   const handleResetZoom = useCallback(() => {
     setBgZoom(1);
@@ -2223,24 +2260,46 @@ export default function ShareModal({
 
   const handleResetText = useCallback(() => {
     setEditedQuoteText(quote.text);
+    setEditedAuthor(quote.author);
     setIsTextEdited(false);
-  }, [quote.text]);
+  }, [quote.text, quote.author]);
 
   const handleTextChange = useCallback(
     (newText: string) => {
       setEditedQuoteText(newText);
-      setIsTextEdited(newText !== quote.text);
+      setIsTextEdited(newText !== quote.text || editedAuthor !== quote.author);
     },
-    [quote.text]
+    [quote.text, quote.author, editedAuthor]
   );
+
+  const handleAuthorChange = useCallback(
+    (newAuthor: string) => {
+      setEditedAuthor(newAuthor);
+      setIsTextEdited(editedQuoteText !== quote.text || newAuthor !== quote.author);
+    },
+    [quote.text, quote.author, editedQuoteText]
+  );
+
+  const handleBackgroundApply = useCallback((background: BackgroundImage) => {
+    setSelectedBackground(background);
+    if (background.id.startsWith('custom_') && background.url) {
+      setSelectedCustomBackground(background.url);
+    } else {
+      setSelectedCustomBackground(undefined);
+    }
+    setBgZoom(1);
+    setBgPanX(0);
+    setBgPanY(0);
+  }, []);
 
   // Create modified quote object with edited text
   const displayQuote = useMemo(
     () => ({
       ...quote,
       text: editedQuoteText,
+      author: editedAuthor,
     }),
-    [quote, editedQuoteText]
+    [quote, editedQuoteText, editedAuthor]
   );
 
   // Calculate auto font size based on text length and format (for display in control)
@@ -2263,19 +2322,24 @@ export default function ShareModal({
   // Generate quote URL
   const getQuoteUrl = useCallback(() => {
     const baseUrl = typeof window !== 'undefined' ? window.location.origin : '';
+    if (isCustomQuote) {
+      return baseUrl;
+    }
     return `${baseUrl}/quote/${quote.id}`;
-  }, [quote.id]);
+  }, [quote.id, isCustomQuote]);
 
   // Generate quote text for sharing
   const getShareText = useCallback(
     (includeUrl = false) => {
-      const text = quote.author ? `"${quote.text}" — ${quote.author}` : `"${quote.text}"`;
-      if (includeUrl) {
+      const text = displayQuote.author
+        ? `"${displayQuote.text}" — ${displayQuote.author}`
+        : `"${displayQuote.text}"`;
+      if (includeUrl && !isCustomQuote) {
         return `${text}\n\n${getQuoteUrl()}`;
       }
       return text;
     },
-    [quote.text, quote.author, getQuoteUrl]
+    [displayQuote.text, displayQuote.author, getQuoteUrl, isCustomQuote]
   );
 
   // Reset state on modal open
@@ -2333,11 +2397,11 @@ export default function ShareModal({
 
   // Handle copy caption (hashtags & description)
   const handleCopyCaption = useCallback(async () => {
-    const caption = generateCaption(quote);
+    const caption = generateCaption(displayQuote);
     await copyToClipboard(caption);
     setCaptionCopied(true);
     setTimeout(() => setCaptionCopied(false), COPY_FEEDBACK_DURATION);
-  }, [copyToClipboard, quote]);
+  }, [copyToClipboard, displayQuote]);
 
   // Generate image from preview card
   const generateImage = useCallback(async (): Promise<string | null> => {
@@ -2411,12 +2475,12 @@ export default function ShareModal({
   const getFilename = useCallback(() => {
     const quoteIdStr = String(quote.id).replace('user_', 'my-');
     const formatSuffix = selectedFormat.id !== 'post' ? `-${selectedFormat.id}` : '';
-    if (quote.author) {
-      const authorName = quote.author.replace(/\s+/g, '-').toLowerCase();
+    if (displayQuote.author) {
+      const authorName = displayQuote.author.replace(/\s+/g, '-').toLowerCase();
       return `quote-${quoteIdStr}-${authorName}${formatSuffix}.png`;
     }
     return `quote-${quoteIdStr}${formatSuffix}.png`;
-  }, [quote.author, quote.id, selectedFormat.id]);
+  }, [displayQuote.author, quote.id, selectedFormat.id]);
 
   // Download image handler
   const handleDownload = useCallback(async () => {
@@ -2488,17 +2552,17 @@ export default function ShareModal({
         await navigator.share({
           title: 'Quote',
           text: shareText,
-          url: shareUrl,
+          ...(isCustomQuote ? {} : { url: shareUrl }),
         });
       } catch {
-        await copyToClipboard(shareUrl);
-        alert('Link copied to clipboard!');
+        await copyToClipboard(isCustomQuote ? shareText : shareUrl);
+        alert(isCustomQuote ? 'Quote copied to clipboard!' : 'Link copied to clipboard!');
       }
     } else {
-      await copyToClipboard(shareUrl);
-      alert('Link copied to clipboard!');
+      await copyToClipboard(isCustomQuote ? shareText : shareUrl);
+      alert(isCustomQuote ? 'Quote copied to clipboard!' : 'Link copied to clipboard!');
     }
-  }, [generateImage, getShareText, getQuoteUrl, getFilename, copyToClipboard]);
+  }, [generateImage, getShareText, getQuoteUrl, getFilename, copyToClipboard, isCustomQuote]);
 
   if (!isOpen) return null;
 
@@ -2520,10 +2584,12 @@ export default function ShareModal({
               </div>
               <div>
                 <h2 className="text-base sm:text-lg font-bold text-stone-900 dark:text-white">
-                  Share Quote
+                  {isCustomQuote ? 'Your Quote' : 'Share Quote'}
                 </h2>
                 <p className="text-[10px] sm:text-xs text-stone-500 dark:text-stone-400">
-                  Adjust position & download
+                  {isCustomQuote
+                    ? 'Customize, download & share — not saved'
+                    : 'Adjust position & download'}
                 </p>
               </div>
             </div>
@@ -2577,8 +2643,8 @@ export default function ShareModal({
                     quote={displayQuote}
                     cardTheme={cardTheme}
                     fontStyle={selectedFontStyle}
-                    backgroundImage={backgroundImage}
-                    customBackground={quote.custom_background}
+                    backgroundImage={selectedBackground}
+                    customBackground={selectedCustomBackground}
                     verticalOffset={verticalOffset}
                     horizontalOffset={horizontalOffset}
                     textAlign={textAlign}
@@ -2684,6 +2750,21 @@ export default function ShareModal({
                   {textAlign === 'end' && <AlignEndVertical size={12} />}
                   <span className="hidden sm:inline">Align</span>
                 </button>
+
+                {/* Background picker - custom quotes can switch existing backgrounds */}
+                {isCustomQuote && (
+                  <button
+                    onClick={() => setShowBackgroundPicker(true)}
+                    className={`flex items-center gap-1 sm:gap-1.5 px-2 sm:px-2.5 py-1.5 rounded-lg text-[10px] sm:text-xs font-medium transition-colors ${
+                      showBackgroundPicker
+                        ? 'bg-violet-100 dark:bg-violet-900/30 text-violet-600 dark:text-violet-400'
+                        : 'bg-stone-100 dark:bg-stone-800 text-stone-600 dark:text-stone-400 hover:bg-stone-200 dark:hover:bg-stone-700'
+                    }`}
+                  >
+                    <ImageIcon size={12} />
+                    <span className="hidden sm:inline">Background</span>
+                  </button>
+                )}
 
                 {/* Background Zoom Toggle - Only show when there's a background image */}
                 {hasBackgroundImage && (
@@ -2948,6 +3029,9 @@ export default function ShareModal({
                 onChange={handleTextChange}
                 onReset={handleResetText}
                 isEdited={isTextEdited}
+                showAuthorField={isCustomQuote}
+                editedAuthor={editedAuthor}
+                onAuthorChange={handleAuthorChange}
               />
             )}
 
@@ -3000,10 +3084,12 @@ export default function ShareModal({
           </div>
 
           {/* Caption & Hashtags Section */}
-          <CaptionSection quote={quote} copied={captionCopied} onCopy={handleCopyCaption} />
+          <CaptionSection quote={displayQuote} copied={captionCopied} onCopy={handleCopyCaption} />
 
-          {/* Copy Link */}
-          <CopyLinkSection url={getQuoteUrl()} copied={linkCopied} onCopy={handleCopyLink} />
+          {/* Copy Link - hidden for unsaved custom quotes */}
+          {!isCustomQuote && (
+            <CopyLinkSection url={getQuoteUrl()} copied={linkCopied} onCopy={handleCopyLink} />
+          )}
 
           {/* Logo option for saved/shared image */}
           <button
@@ -3054,6 +3140,17 @@ export default function ShareModal({
           </button>
         </div>
       </div>
+
+      {isCustomQuote && (
+        <EditBackgroundModal
+          isOpen={showBackgroundPicker}
+          onClose={() => setShowBackgroundPicker(false)}
+          quote={displayQuote}
+          currentBackground={selectedBackground}
+          onApply={handleBackgroundApply}
+          isAuthenticated={isAuthenticated}
+        />
+      )}
     </div>
   );
 }

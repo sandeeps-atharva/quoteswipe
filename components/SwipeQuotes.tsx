@@ -63,6 +63,7 @@ const CardCustomization = lazy(() => import('./CardCustomization'));
 const CategoryOnboarding = lazy(() => import('./CategoryOnboarding'));
 const SaveQuoteModal = lazy(() => import('./SaveQuoteModal'));
 const EditBackgroundModal = lazy(() => import('./EditBackgroundModal'));
+const CreateQuoteModal = lazy(() => import('./CreateQuoteModal'));
 
 // Lazy load views for bottom navigation
 const SavedQuotesView = lazy(() => import('./SavedQuotesView'));
@@ -114,6 +115,8 @@ export default function SwipeQuotes() {
   const [showAuthModal, setShowAuthModal] = useState(false);
   const [isLoggingOut, setIsLoggingOut] = useState(false);
   const [showShareModal, setShowShareModal] = useState(false);
+  const [showCreateQuoteModal, setShowCreateQuoteModal] = useState(false);
+  const [isCustomShareQuote, setIsCustomShareQuote] = useState(false);
   const [showInstagramModal, setShowInstagramModal] = useState(false);
   const [showSearchModal, setShowSearchModal] = useState(false);
   const [showSaveQuoteModal, setShowSaveQuoteModal] = useState(false);
@@ -1520,6 +1523,19 @@ export default function SwipeQuotes() {
       category_icon: currentQuote.category_icon,
       likes_count: currentQuote.likes_count,
     });
+    setIsCustomShareQuote(false);
+    setShowShareModal(true);
+  };
+
+  const handleCreateQuoteContinue = (text: string, author: string) => {
+    setShowCreateQuoteModal(false);
+    setShareQuote({
+      id: `custom-${Date.now()}`,
+      text,
+      author,
+      category: 'Custom',
+    });
+    setIsCustomShareQuote(true);
     setShowShareModal(true);
   };
 
@@ -1553,6 +1569,7 @@ export default function SwipeQuotes() {
       const anyModalOpen =
         showAuthModal ||
         showShareModal ||
+        showCreateQuoteModal ||
         showInstagramModal ||
         showSearchModal ||
         showSaveQuoteModal ||
@@ -1630,6 +1647,7 @@ export default function SwipeQuotes() {
               category_icon: currentQuote.category_icon,
               custom_background: currentQuote.custom_background || undefined,
             });
+            setIsCustomShareQuote(false);
             setShowShareModal(true);
           }
           break;
@@ -1642,6 +1660,7 @@ export default function SwipeQuotes() {
     isMobile,
     showAuthModal,
     showShareModal,
+    showCreateQuoteModal,
     showInstagramModal,
     showSearchModal,
     showSaveQuoteModal,
@@ -2114,6 +2133,7 @@ export default function SwipeQuotes() {
         onSkippedClick={() => setActiveNavTab('skipped')}
         onCustomizeClick={() => setShowCustomizationModal(true)}
         onCategoriesClick={() => setIsSidebarOpen(true)}
+        onCreateQuoteClick={() => setShowCreateQuoteModal(true)}
         onLoginClick={() => setShowAuthModal(true)}
         onLogoutClick={handleLogout}
       />
@@ -2224,12 +2244,15 @@ export default function SwipeQuotes() {
             onClose={() => {
               setShowShareModal(false);
               setShareQuote(null);
+              setIsCustomShareQuote(false);
               setPreGeneratedShareImage(null); // Clear pre-generated image
             }}
             quote={shareQuote}
             preGeneratedImage={preGeneratedShareImage}
             cardTheme={cardTheme}
             fontStyle={fontStyle}
+            isCustomQuote={isCustomShareQuote}
+            isAuthenticated={isAuthenticated}
             backgroundImage={
               // Use quote's custom background if available, or preset background, or per-quote saved background, or global
               shareQuote.custom_background
@@ -2246,6 +2269,16 @@ export default function SwipeQuotes() {
                       ? backgroundImage
                       : getRandomBackgroundForQuote(shareQuote.id))
             }
+          />
+        </Suspense>
+      )}
+
+      {showCreateQuoteModal && (
+        <Suspense fallback={<ModalLoader />}>
+          <CreateQuoteModal
+            isOpen={showCreateQuoteModal}
+            onClose={() => setShowCreateQuoteModal(false)}
+            onContinue={handleCreateQuoteContinue}
           />
         </Suspense>
       )}
@@ -2468,6 +2501,7 @@ export default function SwipeQuotes() {
             }}
             onShare={(quote) => {
               setShareQuote(quote);
+              setIsCustomShareQuote(false);
               setShowShareModal(true);
             }}
             onEditBackground={(quote) => {
@@ -2501,6 +2535,7 @@ export default function SwipeQuotes() {
           isSidebarOpen ||
           showAuthModal ||
           showShareModal ||
+          showCreateQuoteModal ||
           showInstagramModal ||
           showSearchModal ||
           showSaveQuoteModal ||
@@ -2530,6 +2565,7 @@ export default function SwipeQuotes() {
                 category: quote.category,
                 category_icon: quote.category_icon,
               });
+              setIsCustomShareQuote(false);
               setShowShareModal(true);
             }}
           />
@@ -2554,6 +2590,7 @@ export default function SwipeQuotes() {
                 category_icon: quote.category_icon,
                 custom_background: quote.custom_background || undefined,
               });
+              setIsCustomShareQuote(false);
               setShowShareModal(true);
             }}
             onDeleteQuote={(quoteId) => {
@@ -2580,6 +2617,7 @@ export default function SwipeQuotes() {
                 category: quote.category,
                 category_icon: quote.category_icon,
               });
+              setIsCustomShareQuote(false);
               setShowShareModal(true);
             }}
           />
