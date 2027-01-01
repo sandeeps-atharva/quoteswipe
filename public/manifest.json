@@ -6,13 +6,21 @@
   "start_url": "/",
   "scope": "/",
   "display": "standalone",
-  "display_override": ["standalone", "minimal-ui", "browser"],
+  "display_override": [
+    "standalone",
+    "minimal-ui",
+    "browser"
+  ],
   "background_color": "#FFFBF7",
   "theme_color": "#F97316",
   "orientation": "portrait-primary",
   "lang": "en",
   "dir": "ltr",
-  "categories": ["lifestyle", "books", "education"],
+  "categories": [
+    "lifestyle",
+    "books",
+    "education"
+  ],
   "icons": [
     {
       "src": "/icon.svg",
@@ -73,5 +81,20 @@
       ]
     }
   ],
-  "prefer_related_applications": false
+  "prefer_related_applications": false,
+  "launch_handler": {
+    "client_mode": [
+      "navigate-existing",
+      "auto"
+    ]
+  },
+  "screenshots": [
+    {
+      "src": "/og-image.png",
+      "sizes": "1200x630",
+      "type": "image/png",
+      "form_factor": "wide",
+      "label": "QuoteSwipe home screen"
+    }
+  ]
 }
