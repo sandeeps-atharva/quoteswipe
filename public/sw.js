@@ -1,38 +1,73 @@
-// QuoteSwipe Service Worker v1
-const CACHE_NAME = 'quoteswipe-v1';
+// QuoteSwipe Service Worker
+const CACHE_NAME = 'quoteswipe-v2';
+const PRECACHE_URLS = ['/', '/manifest.json', '/logo.svg', '/icon-192.png', '/icon-512.png'];
 
-// Install event
 self.addEventListener('install', (event) => {
   event.waitUntil(
-    caches.open(CACHE_NAME).then((cache) => {
-      return cache.addAll([
-        '/',
-        '/manifest.json',
-        '/logo.svg',
-      ]);
-    })
+    caches.open(CACHE_NAME).then((cache) => cache.addAll(PRECACHE_URLS)).catch(() => undefined)
   );
   self.skipWaiting();
 });
 
-// Activate event
 self.addEventListener('activate', (event) => {
   event.waitUntil(
-    caches.keys().then((cacheNames) => {
-      return Promise.all(
-        cacheNames
-          .filter((name) => name !== CACHE_NAME)
-          .map((name) => caches.delete(name))
-      );
-    })
+    (async () => {
+      const keys = await caches.keys();
+      await Promise.all(keys.filter((key) => key !== CACHE_NAME).map((key) => caches.delete(key)));
+      await self.clients.claim();
+    })()
   );
-  self.clients.claim();
 });
 
-// Fetch event - network first
+// Network-first for navigation/API, cache fallback for offline.
+// Cache-first for same-origin static assets.
 self.addEventListener('fetch', (event) => {
-  event.respondWith(
-    fetch(event.request).catch(() => caches.match(event.request))
-  );
-});
+  const { request } = event;
+  if (request.method !== 'GET') return;
 
+  const url = new URL(request.url);
+  const isSameOrigin = url.origin === self.location.origin;
+  const isNavigation = request.mode === 'navigate';
+  const isApi = isSameOrigin && url.pathname.startsWith('/api/');
+
+  if (isNavigation) {
+    event.respondWith(
+      (async () => {
+        try {
+          const response = await fetch(request);
+          const cache = await caches.open(CACHE_NAME);
+          cache.put('/', response.clone()).catch(() => {});
+          return response;
+        } catch {
+          return (await caches.match(request)) || (await caches.match('/')) || Response.error();
+        }
+      })()
+    );
+    return;
+  }
+
+  if (isApi) {
+    // Don't cache API responses in SW (app already has its own caching strategy).
+    event.respondWith(fetch(request).catch(() => caches.match(request)));
+    return;
+  }
+
+  if (isSameOrigin) {
+    event.respondWith(
+      (async () => {
+        const cached = await caches.match(request);
+        if (cached) return cached;
+        try {
+          const response = await fetch(request);
+          if (response && response.ok) {
+            const cache = await caches.open(CACHE_NAME);
+            cache.put(request, response.clone()).catch(() => {});
+          }
+          return response;
+        } catch {
+          return cached || Response.error();
+        }
+      })()
+    );
+  }
+});

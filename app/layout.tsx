@@ -29,6 +29,7 @@ import { UserProvider } from '@/contexts/UserContext';
 import CustomToaster from '@/components/CustomToaster';
 import CookieConsent from '@/components/CookieConsent';
 import InstallAppModal from '@/components/InstallAppModal';
+import ServiceWorkerRegistrar from '@/components/ServiceWorkerRegistrar';
 
 // System fonts - display: 'swap' shows text immediately with fallback fonts
 const geistSans = Geist({
@@ -708,6 +709,7 @@ export default function RootLayout({
               {children}
               <CookieConsent />
               <InstallAppModal />
+              <ServiceWorkerRegistrar />
             </BackgroundsProvider>
           </UserProvider>
         </ThemeProvider>
