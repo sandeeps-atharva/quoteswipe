@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection } from '@/lib/db';
 import { getUserIdFromRequest } from '@/lib/auth';
+import { enforceRateLimit, getClientIp } from '@/lib/rate-limit';
 
 interface VisitorData {
   browserName: string;
@@ -18,41 +19,18 @@ interface VisitorData {
   referrer: string;
 }
 
-// Get client IP from request headers
-function getClientIP(request: NextRequest): string {
-  // Check various headers for the real IP (in order of reliability)
-  const forwardedFor = request.headers.get('x-forwarded-for');
-  if (forwardedFor) {
-    // x-forwarded-for can contain multiple IPs, take the first one
-    return forwardedFor.split(',')[0].trim();
-  }
-
-  const realIP = request.headers.get('x-real-ip');
-  if (realIP) {
-    return realIP;
-  }
-
-  const cfConnectingIP = request.headers.get('cf-connecting-ip');
-  if (cfConnectingIP) {
-    return cfConnectingIP;
-  }
-
-  // Vercel specific
-  const vercelForwardedFor = request.headers.get('x-vercel-forwarded-for');
-  if (vercelForwardedFor) {
-    return vercelForwardedFor.split(',')[0].trim();
-  }
-
-  // Fallback
-  return '0.0.0.0';
-}
-
 export async function POST(request: NextRequest) {
+  const rateLimited = enforceRateLimit(request, {
+    name: 'track:post',
+    limit: 60,
+    windowMs: 5 * 60 * 1000, // 60 req / 5 min per IP
+  });
+  if (rateLimited) return rateLimited;
   try {
     const body: VisitorData = await request.json();
 
     // Get IP from server-side
-    const ipAddress = getClientIP(request);
+    const ipAddress = getClientIp(request);
 
     // Get user ID if authenticated
     const userId = getUserIdFromRequest(request);

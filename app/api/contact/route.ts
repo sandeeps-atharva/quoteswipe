@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection } from '@/lib/db';
-import { sendEmail } from '@/lib/email';
+import { enforceRateLimit } from '@/lib/rate-limit';
+import { enqueueEmail } from '@/lib/email-queue';
 
 // Email template for new contact submission
 function getContactNotificationHtml(contact: {
@@ -115,9 +116,20 @@ function getAutoReplyHtml(name: string): string {
 
 // POST - Submit contact form
 export async function POST(request: NextRequest) {
+  const rateLimited = enforceRateLimit(
+    request,
+    { name: 'contact:post', limit: 5, windowMs: 10 * 60 * 1000 }, // 5 req / 10 min per IP
+    'Too many contact requests. Please try again later.'
+  );
+  if (rateLimited) return rateLimited;
+
   try {
     const body = await request.json();
     const { name, email, subject, message } = body;
+
+    if (typeof name !== 'string' || typeof email !== 'string' || typeof subject !== 'string' || typeof message !== 'string') {
+      return NextResponse.json({ error: 'Invalid request payload' }, { status: 400 });
+    }
 
     // Validation
     if (!name || !email || !subject || !message) {
@@ -144,21 +156,21 @@ export async function POST(request: NextRequest) {
 
     const adminEmail = process.env.ADMIN_EMAIL || 'hello.quoteswipe@gmail.com';
 
-    // Send notification to admin
-    sendEmail({
+    // Send notification to admin (queued with retry)
+    enqueueEmail({
       to: adminEmail,
       subject: `📩 New Contact: ${subject} from ${name}`,
       html: getContactNotificationHtml({ name, email, subject, message }),
       text: `New Contact Form Submission\n\nFrom: ${name} (${email})\nSubject: ${subject}\n\nMessage:\n${message}`,
-    }).catch((err) => console.error('Failed to send contact notification:', err));
+    });
 
-    // Send auto-reply to user
-    sendEmail({
+    // Send auto-reply to user (queued with retry)
+    enqueueEmail({
       to: email,
       subject: '✨ Thanks for contacting QuoteSwipe!',
       html: getAutoReplyHtml(name),
       text: `Hi ${name},\n\nThank you for contacting QuoteSwipe! We've received your message and will get back to you within 24-48 hours.\n\nBest regards,\nThe QuoteSwipe Team`,
-    }).catch((err) => console.error('Failed to send auto-reply:', err));
+    });
 
     return NextResponse.json(
       { message: "Thank you for your message! We'll get back to you soon." },

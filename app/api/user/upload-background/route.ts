@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getUserIdFromRequest } from '@/lib/auth';
 import { getCollection } from '@/lib/db';
+import { enforceRateLimit } from '@/lib/rate-limit';
 import sharp from 'sharp';
 
 // Maximum file size: 5MB
@@ -100,6 +101,13 @@ async function compressImageToBase64(buffer: Buffer, mimeType: string): Promise<
 
 // POST - Upload a new background image (stored as Base64 in database)
 export async function POST(request: NextRequest) {
+  const rateLimited = enforceRateLimit(
+    request,
+    { name: 'upload-background:post', limit: 10, windowMs: 10 * 60 * 1000 }, // 10 uploads / 10 min per IP
+    'Too many upload attempts. Please try again later.'
+  );
+  if (rateLimited) return rateLimited;
+
   try {
     const userId = getUserIdFromRequest(request);
 

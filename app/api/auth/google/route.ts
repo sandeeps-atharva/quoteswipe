@@ -1,8 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection } from '@/lib/db';
 import { generateToken } from '@/lib/auth';
-import { sendEmail } from '@/lib/email';
 import { welcomeEmailTemplate, welcomeEmailText } from '@/lib/email-templates';
+import { enforceRateLimit } from '@/lib/rate-limit';
+import { enqueueEmail } from '@/lib/email-queue';
 
 // Get a random quote for welcome email
 async function getRandomQuote(): Promise<{
@@ -48,27 +49,27 @@ async function sendWelcomeEmail(name: string, email: string) {
     const appUrl = process.env.NEXT_PUBLIC_APP_URL || 'https://quoteswipe.com';
 
     const html = welcomeEmailTemplate({ name, email }, quote, appUrl);
-
     const text = welcomeEmailText({ name, email }, quote, appUrl);
 
-    const result = await sendEmail({
+    enqueueEmail({
       to: email,
       subject: "✨ Welcome to QuoteSwipe! Here's your first inspiring quote",
       html,
       text,
     });
-
-    if (!result.success) {
-      console.error('Failed to send welcome email:', result.error);
-    } else {
-      console.log(`Welcome email sent to ${email}`);
-    }
   } catch (error) {
-    console.error('Welcome email error:', error);
+    console.error('Welcome email enqueue error:', error);
   }
 }
 
 export async function POST(request: NextRequest) {
+  const rateLimited = enforceRateLimit(
+    request,
+    { name: 'auth:google:post', limit: 20, windowMs: 10 * 60 * 1000 }, // 20 attempts / 10 min per IP
+    'Too many sign-in attempts. Please try again later.'
+  );
+  if (rateLimited) return rateLimited;
+
   try {
     const { credential } = await request.json();
 

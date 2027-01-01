@@ -1,7 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { getCollection } from '@/lib/db';
 import { getUserIdFromRequest } from '@/lib/auth';
-import { sendEmail } from '@/lib/email';
+import { enforceRateLimit } from '@/lib/rate-limit';
+import { enqueueEmail } from '@/lib/email-queue';
 
 // Email template for new feedback notification
 function getFeedbackNotificationHtml(feedback: {
@@ -60,6 +61,13 @@ function getFeedbackNotificationHtml(feedback: {
 
 // POST - Submit feedback
 export async function POST(request: NextRequest) {
+  const rateLimited = enforceRateLimit(
+    request,
+    { name: 'feedback:post', limit: 5, windowMs: 10 * 60 * 1000 }, // 5 req / 10 min per IP
+    'Too many feedback submissions. Please try again later.'
+  );
+  if (rateLimited) return rateLimited;
+
   try {
     const body = await request.json();
     const { name, email, category, message } = body;
@@ -85,15 +93,15 @@ export async function POST(request: NextRequest) {
       created_at: new Date(),
     } as any);
 
-    // Send email notification
+    // Send email notification (queued with retry)
     const adminEmail = process.env.ADMIN_EMAIL || 'hello.quoteswipe@gmail.com';
 
-    sendEmail({
+    enqueueEmail({
       to: adminEmail,
       subject: `📝 New Feedback: ${category || 'General'} from ${name}`,
       html: getFeedbackNotificationHtml({ name, email, category: category || 'general', message }),
       text: `New Feedback Received\n\nCategory: ${category || 'General'}\nMessage: ${message}\nFrom: ${name} (${email})`,
-    }).catch((err) => console.error('Failed to send feedback notification:', err));
+    });
 
     return NextResponse.json(
       { message: "Thank you for your feedback! We'll review it soon." },

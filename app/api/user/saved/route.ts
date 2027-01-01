@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from 'next/server';
 import { getCollection, toObjectId, normalizeId } from '@/lib/db';
 import { getUserIdFromRequest } from '@/lib/auth';
 import { startTimer, recordMetric } from '@/lib/perf';
+import { enforceRateLimit } from '@/lib/rate-limit';
 
 /**
  * OPTIMIZED: Uses parallel queries with proper ID handling
@@ -13,6 +14,14 @@ export async function POST(request: NextRequest) {
     if (!userId) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
+
+    const rateLimited = enforceRateLimit(request, {
+      name: 'saved:post',
+      limit: 120,
+      windowMs: 5 * 60 * 1000,
+      key: userId,
+    });
+    if (rateLimited) return rateLimited;
 
     const { quoteId, customBackground } = await request.json();
     if (!quoteId) {
